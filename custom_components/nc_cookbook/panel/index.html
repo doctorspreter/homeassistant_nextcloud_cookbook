@@ -8,68 +8,95 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   ul, ol { list-style: none; padding: 0; margin: 0; }
   :root {
-    --bg:#111111;--bg-card:#1c1c1e;--bg-card2:#2a2a2e;--bg-input:#3a3a3e;
-    --accent:#03a9f4;--accent-dim:rgba(3,169,244,0.15);
+    --bg:#111111;--bg-card:#1c1c1e;
+    /* Derived from the theme so controls stay readable in light themes too. */
+    --bg-card2:color-mix(in oklab,var(--bg-card) 86%,var(--text));--bg-input:color-mix(in oklab,var(--bg-card) 76%,var(--text));
+    --accent:#03a9f4;--on-accent:#000;--accent-dim:color-mix(in srgb,var(--accent) 15%,transparent);
     --green:#4ade80;--green-dim:rgba(74,222,128,0.15);
-    --text:#e4e4e7;--text-soft:#a1a1aa;--text-dim:#71717a;
+    --text:#e4e4e7;--text-soft:#a1a1aa;--text-dim:color-mix(in oklab,var(--text-soft) 88%,var(--bg-card));--shade:20,10,5;
     --border:rgba(255,255,255,0.08);--shadow:0 4px 24px rgba(0,0,0,0.4);--radius:12px;
     --err:#f87171;
   }
-  html,body{height:100%;background:var(--backdrop,var(--bg));color:var(--text);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);font-size:14px;}
+  html{height:100%;}body{min-height:100%;}
+  html,body{background:var(--backdrop,var(--bg));color:var(--text);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);font-size:14px;}
   ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-card2);border-radius:3px}
 
   .top-bar{display:none;position:sticky;top:0;z-index:100;background:var(--bg);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 16px;align-items:center;gap:10px;height:52px;flex-shrink:0;}
-  .btn-icon{display:flex;align-items:center;gap:6px;background:var(--bg-card2);border:none;color:var(--text-soft);font-size:13px;cursor:pointer;font-family:inherit;padding:6px 12px;border-radius:8px;transition:all .2s;flex-shrink:0;text-decoration:none;}
+  .btn-icon{display:flex;align-items:center;gap:6px;background:var(--bg-card2);border:none;color:var(--text);font-size:14px;cursor:pointer;font-family:inherit;padding:9px 14px;border-radius:8px;transition:all .2s;flex-shrink:0;text-decoration:none;}
   .btn-icon:hover{color:var(--text);background:var(--bg-input);}
-  .btn-icon.accent{background:var(--accent);color:#000;font-weight:700;}
+  .btn-icon.accent{background:var(--accent);color:var(--on-accent);font-weight:700;}
   .btn-icon.accent:hover{opacity:.85;}
   .btn-icon.danger{background:rgba(248,113,113,0.15);color:var(--err);border:1px solid rgba(248,113,113,0.3);}
   .btn-icon.danger:hover{background:var(--err);color:#000;}
   .bar-title{font-size:15px;font-weight:600;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
   .toolbar{padding:12px 16px 0;}
+  #list-view{max-width:1500px;margin:0 auto;}
   .search-wrap{position:relative;}
   .search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-dim);pointer-events:none;}
   #search-input{width:100%;padding:10px 12px 10px 38px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text);outline:none;transition:border-color .2s;}
+  ::placeholder{color:var(--text-soft);opacity:1;}
   #search-input:focus{border-color:var(--accent);}
-  #cat-scroll{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none;}
+  .tip{position:relative;margin:14px 16px 0;height:250px;border-radius:18px;overflow:hidden;cursor:pointer;background:rgb(var(--shade));}
+  .tip[hidden]{display:none;}
+  .tip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .tip::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(var(--shade),.85),rgba(var(--shade),.5) 45%,transparent 78%);}
+  .tip-body{position:absolute;z-index:1;left:26px;right:26px;bottom:24px;max-width:640px;color:#fff;}
+  .tip-hint{font-size:14px;}
+  .tip-name{font-size:32px;line-height:1.15;font-weight:700;margin:6px 0 14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .tip-actions{display:flex;flex-wrap:wrap;gap:8px;}
+  .tip-actions button{border:none;border-radius:10px;padding:11px 16px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--on-accent);}
+  .tip-actions button+button{background:rgba(var(--shade),.6);color:#fff;}
+  #cat-scroll{display:flex;gap:10px;overflow-x:auto;padding:14px 16px 2px;scrollbar-width:none;}
   #cat-scroll::-webkit-scrollbar{display:none}
-  .cat-chip{white-space:nowrap;padding:5px 14px;border:1px solid var(--border);border-radius:20px;font-size:12px;font-family:inherit;cursor:pointer;background:var(--bg-card);color:var(--text-soft);transition:all .2s;flex-shrink:0;font-weight:500;}
-  .cat-chip:hover{border-color:var(--accent);color:var(--accent);}
-  .cat-chip.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
-  #recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;padding:14px 16px 40px;}
-  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s;}
+  .cat-chip{white-space:nowrap;min-height:48px;padding:5px 16px;border:1px solid var(--border);border-radius:30px;font-size:14px;font-family:inherit;cursor:pointer;background:var(--bg-card);color:var(--text);transition:all .2s;flex-shrink:0;font-weight:500;display:flex;align-items:center;gap:9px;}
+  .cat-chip.photo{padding-left:5px;}
+  .cat-chip img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--bg-card2);}
+  .cat-count{color:var(--text-soft);font-size:12px;}
+  .cat-chip:hover{border-color:var(--accent);}
+  .cat-chip.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+  .cat-chip.active .cat-count{color:inherit;}
+  #recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;padding:14px 16px 90px;}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s;}
   .card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--accent);}
-  .card-img-wrap{width:100%;height:150px;background:var(--bg-card2);position:relative;overflow:hidden;}
+  .card-img-wrap{width:100%;aspect-ratio:4/3;background:var(--bg-card2);position:relative;overflow:hidden;}
   .card-img-wrap img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;}
   .card-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-dim);}
-  .card-body{padding:12px;}
-  .card-cat{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:500;margin-bottom:4px;}
-  .card-name{font-size:14px;font-weight:500;color:var(--text);line-height:1.35;margin-bottom:8px;}
-  .card-meta{display:flex;gap:10px;font-size:12px;color:var(--text-dim);}
-  .meta-item{display:flex;align-items:center;gap:3px;}
+  .card-time{position:absolute;right:10px;bottom:10px;background:rgba(var(--shade),.78);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;}
+  .card-body{padding:12px 14px 14px;}
+  .card-name{font-size:17px;font-weight:600;color:var(--text);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  @media(max-width:600px){
+    #recipe-grid{grid-template-columns:1fr 1fr;gap:12px;}.card-name{font-size:15px;}
+    .tip-body{left:18px;right:18px;bottom:18px;}.tip-name{font-size:24px;}
+  }
 
   #detail-view{display:none;padding:0 0 40px;}
-  .detail-hero{width:100%;height:280px;object-fit:cover;}
-  #detail-view h1{font-size:26px;font-weight:700;color:var(--text);margin:0 16px 12px;line-height:1.25;padding-top:16px;}
-  #detail-view #detail-desc{font-size:15px;color:var(--text-soft);line-height:1.5;margin:0 16px 18px;}
-  .detail-cats{display:flex;flex-wrap:wrap;gap:6px;margin:16px 16px 0;}
-  .detail-cat{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-dim);padding:3px 10px;border-radius:8px;font-weight:600;}
-  .meta-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 16px 20px;}
-  .meta-block{text-align:center;}
-  .meta-block-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px;}
-  .meta-block-val{font-size:15px;font-weight:600;color:var(--text);}
-  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 16px;}
-  @media(max-width:900px){.two-col{grid-template-columns:1fr;}.detail-hero{height:220px;}}
+  .hero{position:relative;height:380px;overflow:hidden;background:rgb(var(--shade));color:#fff;margin-bottom:18px;}
+  .detail-hero{width:100%;height:100%;object-fit:cover;}
+  .hero::after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(var(--shade),.88));}
+  .hero.no-photo{height:auto;padding:28px 0 22px;}
+  .hero.no-photo::after{display:none;}
+  .hero-body{position:absolute;z-index:1;left:0;right:0;bottom:22px;max-width:1300px;margin:0 auto;padding:0 20px;display:flex;align-items:flex-end;gap:20px;}
+  .hero.no-photo .hero-body{position:static;}
+  .hero-text{flex:1;min-width:0;}
+  .hero h1{font-size:36px;font-weight:700;line-height:1.15;margin-bottom:10px;overflow-wrap:break-word;}
+  #detail-meta{display:flex;flex-wrap:wrap;gap:8px;}
+  .meta-pill{background:rgba(var(--shade),.6);border-radius:20px;padding:5px 12px;font-size:14px;}
+  .meta-pill b{font-weight:600;margin-left:5px;}
+  .cook-start{border:none;border-radius:14px;padding:15px 24px;font-family:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--on-accent);cursor:pointer;white-space:nowrap;}
+  #detail-desc{font-size:16px;color:var(--text-soft);line-height:1.5;max-width:1300px;margin:0 auto 18px;padding:0 20px;}
+  .two-col{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;max-width:1300px;margin:0 auto;padding:0 20px;align-items:start;}
+  .ing-card{position:sticky;top:66px;max-height:calc(100vh - 128px);overflow:auto;}
+  .steps-card{padding:16px 8px;}
   .section-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
   .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-  .section-title{font-size:15px;font-weight:700;color:var(--text);}
+  .section-title{font-size:20px;font-weight:700;color:var(--text);}
   .section-header-right{display:flex;align-items:center;gap:10px;}
   .portion-stepper{display:flex;align-items:center;gap:4px;background:var(--bg-card2);border-radius:8px;padding:2px;}
-  .portion-btn{background:transparent;border:none;color:var(--text);width:24px;height:24px;border-radius:6px;cursor:pointer;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;}
+  .portion-btn{background:transparent;border:none;color:var(--text);width:36px;height:36px;border-radius:6px;cursor:pointer;font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center;}
   .portion-btn:hover{background:var(--bg-input);}
-  .portion-val{font-weight:600;min-width:22px;text-align:center;color:var(--text);font-size:13px;}
-  .reset-btn{background:transparent;border:none;color:var(--text-dim);cursor:pointer;padding:4px 6px;border-radius:6px;font-size:13px;}
+  .portion-val{font-weight:600;min-width:28px;text-align:center;color:var(--text);font-size:16px;}
+  .reset-btn{background:transparent;border:none;color:var(--text-soft);cursor:pointer;width:36px;height:36px;border-radius:6px;font-size:16px;}
   .reset-btn:hover{color:var(--accent);background:var(--bg-card2);}
   .ing-item{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border);cursor:pointer;transition:opacity .2s;}
   .ing-item:last-child{border-bottom:none;}
@@ -79,25 +106,55 @@
   .ing-box svg{opacity:0;transform:scale(.5);transition:all .15s;}
   .ing-item.checked .ing-box{background:var(--green);border-color:var(--green);}
   .ing-item.checked .ing-box svg{opacity:1;transform:scale(1);}
-  .ing-text{flex:1;font-size:14px;color:var(--text);line-height:1.4;}
-  .cart-btn{background:transparent;border:none;color:var(--text-dim);width:26px;height:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;opacity:.7;transition:all .2s;flex-shrink:0;}
+  .ing-text{flex:1;font-size:15px;color:var(--text);line-height:1.4;}
+  .cart-btn{background:transparent;border:none;color:var(--text-soft);width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;opacity:.7;transition:all .2s;flex-shrink:0;}
   .cart-btn:hover{background:var(--accent-dim);color:var(--accent);opacity:1;}
   .cart-btn.added{background:var(--green-dim);color:var(--green);opacity:1;}
-  .step-item{padding:10px 4px;border-bottom:1px solid var(--border);}
+  .step-item{padding:16px 0;border-bottom:1px solid var(--border);}
   .step-item:last-child{border-bottom:none;}
   .step-row{display:flex;gap:12px;align-items:flex-start;cursor:pointer;}
-  .step-num{background:var(--accent-dim);color:var(--accent);min-width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;transition:all .2s;}
+  .step-num{background:var(--accent);color:var(--on-accent);min-width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;transition:all .2s;}
   .step-item.checked .step-num{background:var(--green);color:#000;}
-  .step-text{font-size:14px;color:var(--text);line-height:1.5;flex:1;padding-top:3px;}
+  .step-text{font-size:18px;color:var(--text);line-height:1.55;flex:1;padding-top:4px;}
   .step-item.checked .step-text{text-decoration:line-through;color:var(--text-dim);}
-  .step-timer{display:flex;align-items:center;gap:6px;margin-top:8px;margin-left:38px;}
+  .step-timer{display:flex;align-items:center;gap:6px;margin-top:8px;margin-left:48px;}
   .timer-display{font-family:monospace;font-size:14px;color:var(--text-soft);background:var(--bg-card2);padding:4px 10px;border-radius:6px;min-width:64px;text-align:center;}
   .timer-display.running{color:var(--accent);background:var(--accent-dim);}
   .timer-display.done{color:var(--green);background:var(--green-dim);}
   .timer-btn{background:var(--bg-card2);border:none;color:var(--text);width:26px;height:26px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;}
   .timer-btn:hover{background:var(--bg-input);}
   .timer-btn.start{background:var(--accent-dim);color:var(--accent);}
-  .timer-btn.pause{background:var(--accent);color:#000;}
+  .timer-btn.pause{background:var(--accent);color:var(--on-accent);}
+
+  #cook-view{display:none;position:fixed;inset:0;z-index:150;background:var(--backdrop,var(--bg));flex-direction:column;}
+  .cook-head{display:flex;align-items:center;gap:16px;padding:16px 24px;font-size:17px;font-weight:600;}
+  #cook-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #cook-count{white-space:nowrap;}
+  #cook-progress{display:flex;gap:6px;padding:0 24px;}
+  #cook-progress i{flex:1;height:6px;border-radius:3px;background:var(--bg-input);}
+  #cook-progress i.done{background:var(--accent);}
+  .cook-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:30px;padding:28px 24px;}
+  .cook-step{overflow:auto;display:flex;flex-direction:column;gap:28px;padding:0 20px;}
+  .cook-step::before,.cook-step::after{content:"";flex:1;}
+  #cook-text{font-size:clamp(24px,3vw,38px);line-height:1.4;font-weight:500;overflow-wrap:break-word;}
+  #cook-timers{display:flex;flex-wrap:wrap;gap:12px;}
+  .cook-timer{border:2px solid var(--border);border-radius:14px;padding:14px 22px;font-family:inherit;font-size:20px;font-weight:700;background:var(--bg-card);color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums;}
+  .cook-timer.running{border-color:var(--accent);}
+  .cook-timer.done{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+  .cook-side{background:var(--bg-card);border-radius:16px;padding:20px;overflow:auto;}
+  .cook-side h2{font-size:16px;margin-bottom:10px;}
+  .cook-side li{padding:9px 0;border-top:1px solid var(--border);font-size:16px;line-height:1.35;}
+  .cook-nav{display:grid;grid-template-columns:1fr 2fr;gap:14px;padding:0 24px 24px;}
+  .cook-nav button{border:none;border-radius:16px;padding:22px;font-family:inherit;font-size:20px;font-weight:700;cursor:pointer;background:var(--bg-card2);color:var(--text);}
+  .cook-nav button+button{background:var(--accent);color:var(--on-accent);}
+  .cook-nav button:disabled{opacity:.45;cursor:default;}
+  @media(max-width:900px){
+    .two-col{grid-template-columns:minmax(0,1fr);}.ing-card{position:static;max-height:none;}
+    .cook-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px;padding:16px;}
+    .cook-step{padding:0;}.cook-side{max-height:28vh;padding:14px 16px;}
+    .cook-head{padding:12px 16px;font-size:15px;gap:10px;}#cook-progress{padding:0 16px;}.cook-nav{padding:0 16px 16px;}
+  }
+  @media(max-width:600px){.hero-body{flex-direction:column;align-items:stretch;}.hero h1{font-size:28px;}}
 
   #edit-view{display:none;max-width:760px;margin:0 auto;padding:20px 16px 80px;}
   .form-group{margin-bottom:18px;}
@@ -122,7 +179,7 @@
   .import-card h2{font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px;}
   .import-card p{font-size:14px;color:var(--text-soft);line-height:1.6;margin-bottom:24px;}
 
-  .settings-fab{position:fixed;bottom:24px;right:24px;width:52px;height:52px;border-radius:50%;background:var(--accent);border:none;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);z-index:50;transition:transform .2s;}
+  .settings-fab{position:fixed;bottom:24px;right:24px;width:52px;height:52px;border-radius:50%;background:var(--accent);border:none;color:var(--on-accent);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);z-index:50;transition:transform .2s;}
   .settings-fab:hover{transform:scale(1.08);}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(150%);background:var(--bg-card);color:var(--text);padding:10px 18px;border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);font-size:13px;font-weight:500;z-index:200;transition:transform .3s cubic-bezier(.4,0,.2,1);opacity:0;}
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
@@ -143,6 +200,7 @@
       <input id="search-input" type="search"/>
     </div>
   </div>
+  <div id="tip" class="tip" hidden></div>
   <div id="cat-scroll"></div>
   <div id="status-msg" class="status-msg" style="display:none"></div>
   <div id="recipe-grid"></div>
@@ -159,13 +217,19 @@
 </div>
 
 <div id="detail-view">
-  <img id="detail-img" class="detail-hero" src="" alt="" style="display:none"/>
-  <div id="detail-cats" class="detail-cats"></div>
-  <h1 id="detail-title"></h1>
+  <div id="hero" class="hero">
+    <img id="detail-img" class="detail-hero" src="" alt="" style="display:none"/>
+    <div class="hero-body">
+      <div class="hero-text">
+        <h1 id="detail-title"></h1>
+        <div id="detail-meta"></div>
+      </div>
+      <button class="cook-start" id="btn-cook" data-i18n="cook_start" style="display:none"></button>
+    </div>
+  </div>
   <p id="detail-desc" style="display:none"></p>
-  <div id="detail-meta" class="meta-bar"></div>
   <div class="two-col">
-    <div class="section-card">
+    <div class="section-card ing-card">
       <div class="section-header">
         <div class="section-title" data-i18n="ingredients"></div>
         <div class="section-header-right">
@@ -179,7 +243,7 @@
       </div>
       <div id="ingredient-list"></div>
     </div>
-    <div class="section-card">
+    <div class="steps-card">
       <div class="section-header">
         <div class="section-title" data-i18n="instructions"></div>
         <button class="reset-btn" id="reset-steps">↺</button>
@@ -285,6 +349,26 @@
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
 </button>
 
+<div id="cook-view">
+  <div class="cook-head">
+    <span id="cook-title"></span>
+    <span id="cook-count"></span>
+    <button class="btn-icon" id="cook-close" data-i18n="cook_close"></button>
+  </div>
+  <div id="cook-progress"></div>
+  <div class="cook-main">
+    <div class="cook-step">
+      <p id="cook-text"></p>
+      <div id="cook-timers"></div>
+    </div>
+    <div class="cook-side"><h2 id="cook-side-title"></h2><ul id="cook-ingredients"></ul></div>
+  </div>
+  <div class="cook-nav">
+    <button id="cook-prev" data-i18n="back"></button>
+    <button id="cook-next"></button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -317,6 +401,10 @@ const I18N = {
     shopping_error:"Error ", connection_error:"Connection error",
     add_to_shopping:"Add to shopping list", unknown:"Unknown",
     meta_prep:"Prep", meta_cook:"Cook", meta_total:"Total", meta_servings:"Servings",
+    tip_hint:"How about this today?", tip_open:"View", tip_other:"Another idea",
+    cook_start:"Start cooking", cook_close:"Close", cook_next:"Next", cook_done:"Done",
+    cook_step:"Step {n} of {total}", cook_step_ingredients:"For this step", cook_all_ingredients:"All ingredients",
+    timer_start:"Start {time} timer", timer_done:"Time is up", timer_step:"Step {n}",
   },
   de: {
     app_title:"Kochbuch", all:"Alle", search_placeholder:"Rezepte suchen…",
@@ -345,6 +433,10 @@ const I18N = {
     shopping_error:"Fehler ", connection_error:"Verbindungsfehler",
     add_to_shopping:"Zur Einkaufsliste", unknown:"Unbekannt",
     meta_prep:"Vorbereitung", meta_cook:"Kochzeit", meta_total:"Gesamt", meta_servings:"Portionen",
+    tip_hint:"Wie wäre es heute mit", tip_open:"Ansehen", tip_other:"Anderer Vorschlag",
+    cook_start:"Kochen starten", cook_close:"Beenden", cook_next:"Weiter", cook_done:"Fertig",
+    cook_step:"Schritt {n} von {total}", cook_step_ingredients:"Für diesen Schritt", cook_all_ingredients:"Alle Zutaten",
+    timer_start:"Timer {time} starten", timer_done:"Zeit ist um", timer_step:"Schritt {n}",
   },
 };
 
@@ -366,6 +458,8 @@ let LANG = 'en';
 let T = I18N.en;
 function t(k){ return (T[k] !== undefined) ? T[k] : (I18N.en[k] || k); }
 
+const tf=(k,values)=>t(k).replace(/\{(\w+)\}/g,(_,name)=>values[name]);
+
 function applyI18n(){
   document.documentElement.setAttribute('lang', LANG);
   document.title = t('app_title');
@@ -385,10 +479,20 @@ function ha(){
   return hass;
 }
 async function proxyFetch(path, options={}){ return ha().fetchWithAuth(api(path), options); }
+// A signed path is reused briefly so one photo shown twice is downloaded once.
+const signedImages=new Map();
+function signedImage(id){
+  const known=signedImages.get(id);
+  if(known && known.until>Date.now()) return known.path;
+  const path=ha().callWS({type:'auth/sign_path', path:api(`recipes/${encodeURIComponent(id)}/image`), expires:300}).then(r=>r.path);
+  signedImages.set(id,{path, until:Date.now()+240000});
+  path.catch(()=>signedImages.delete(id));
+  return path;
+}
 async function setRecipeImage(img, id){
   try{
-    const signed = await ha().callWS({type:'auth/sign_path', path:api(`recipes/${encodeURIComponent(id)}/image`), expires:300});
-    if(img.isConnected) { img.src = signed.path; img.style.display='block'; }
+    const path = await signedImage(id);
+    if(img.isConnected) { img.src = path; img.style.display='block'; }
   }catch{ img.style.display='none'; }
 }
 async function proxyWrite(path, method, data){
@@ -406,7 +510,7 @@ const activeTimers={};
 let currentRecipeId=null, currentRecipeData=null;
 
 /* ════════════════════════════════════════════════════════ HELPERS ═══*/
-const parseDur=iso=>{if(!iso)return null;const m=iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!m)return null;const h=parseInt(m[1]||0),min=parseInt(m[2]||0),s=parseInt(m[3]||0);if(h&&min)return`${h}h ${min}min`;if(h)return`${h}h`;if(min)return`${min}min`;if(s)return`${s}s`;return null;};
+const parseDur=iso=>{if(!iso)return null;const m=iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!m)return null;const h=parseInt(m[1]||0),min=parseInt(m[2]||0),s=parseInt(m[3]||0);if(h&&min)return`${h} h ${min} min`;if(h)return`${h} h`;if(min)return`${min} min`;if(s)return`${s} s`;return null;};
 const isoToSec=iso=>{if(!iso)return 0;const m=iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!m)return 0;return(parseInt(m[1]||0)*3600)+(parseInt(m[2]||0)*60)+parseInt(m[3]||0);};
 const fmtTime=s=>{const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return h>0?`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;};
 const minToIso=min=>{if(!min||min<=0)return'';const h=Math.floor(min/60),m=min%60;return h&&m?`PT${h}H${m}M`:h?`PT${h}H`:`PT${m}M`;};
@@ -420,6 +524,21 @@ let _tt;
 function showToast(msg,type='ok'){const el=$('toast');el.textContent=msg;el.className=`toast show ${type}`;clearTimeout(_tt);_tt=setTimeout(()=>el.className='toast',2800);}
 
 /* ════════════════════════════════════════════════════════ HA THEME ══*/
+// Themes use names, hex, rgb() or color-mix(); a canvas turns all of them into RGB.
+function luminance(color){
+  const probe=document.createElement('span');probe.style.color=color;document.body.appendChild(probe);
+  const resolved=getComputedStyle(probe).color;probe.remove();
+  const ctx=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d');
+  ctx.fillStyle=resolved;ctx.fillRect(0,0,1,1);
+  const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+  return .2126*r+.7152*g+.0722*b;
+}
+const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+function readableOnAccent(preferred){
+  const accent=luminance('var(--accent)');
+  if(preferred && contrast(luminance(preferred),accent)>=4.5) return preferred;
+  return contrast(1,accent)>=contrast(0,accent)?'#fff':'#000';
+}
 function applyHaTheme(){
   try{
     const ha=window.parent.document.querySelector('home-assistant');if(!ha)return;
@@ -427,8 +546,7 @@ function applyHaTheme(){
     [['--primary-background-color','--bg'],['--card-background-color','--bg-card'],['--primary-color','--accent'],['--primary-text-color','--text'],['--secondary-text-color','--text-soft'],['--divider-color','--border']].forEach(([src,dst])=>{const v=g(src);if(v)document.documentElement.style.setProperty(dst,v);});
     const bd=g('--glass-backdrop');
     if(bd)document.documentElement.style.setProperty('--backdrop',bd);else document.documentElement.style.removeProperty('--backdrop');
-    const acc=g('--primary-color');
-    if(acc){try{const r=parseInt(acc.slice(1,3),16),gg=parseInt(acc.slice(3,5),16),b=parseInt(acc.slice(5,7),16);document.documentElement.style.setProperty('--accent-dim',`rgba(${r},${gg},${b},0.15)`);}catch{}}
+    document.documentElement.style.setProperty('--on-accent',readableOnAccent(g('--text-primary-color')));
   }catch{}
 }
 
@@ -480,7 +598,7 @@ $('reset-ing').addEventListener('click',()=>document.querySelectorAll('.ing-item
 /* ════════════════════════════════════════════════════════ LIST ══════*/
 async function loadRecipes(){
   setStatus('<span class="spinner"></span>'+t('loading_recipes'),false);
-  $('recipe-grid').innerHTML='';$('cat-scroll').innerHTML='';
+  $('recipe-grid').innerHTML='';$('cat-scroll').innerHTML='';$('tip').hidden=true;signedImages.clear();
   try{
     const[rR,cR]=await Promise.all([proxyFetch('recipes'),proxyFetch('categories')]);
     if(!rR.ok)throw new Error(`HTTP ${rR.status}`);
@@ -492,25 +610,64 @@ async function loadRecipes(){
         ? d.map(c=>typeof c==='string'?c:(c.name||'')).filter(c=>c&&c!=='*').sort((a,b)=>a.localeCompare(b, LANG))
         : [];
     }
+    if(activeCat!=='__ALL__'&&!allCategories.includes(activeCat))activeCat='__ALL__';
     renderCats();
-    renderCards(allRecipes);
+    renderTip();
     setStatus('',false);
+    await loadCategory();
   }catch(e){setStatus(t('error_prefix')+e.message,true);}
 }
 
+const categoriesOf=r=>{const v=r.recipeCategory||r.category||'';return (Array.isArray(v)?v:String(v).split(',')).map(c=>c.trim()).filter(Boolean);};
+const recipeId=r=>r.recipe_id||r.id;
+
 function renderCats(){
   $('cat-scroll').innerHTML='';
-  const entries = [['__ALL__', t('all')], ...allCategories.map(c=>[c,c])];
-  entries.forEach(([id,label])=>{
+  const entries = [['__ALL__', t('all'), allRecipes], ...allCategories.map(c=>[c,c,allRecipes.filter(r=>categoriesOf(r).includes(c))])];
+  entries.forEach(([id,label,recipes])=>{
     const b=document.createElement('button');
     b.className='cat-chip'+(id===activeCat?' active':'');
-    b.textContent=label;
-    b.addEventListener('click',()=>{activeCat=id;renderCats();loadCategory();});
+    b.innerHTML=`${id!=='__ALL__'&&recipes.length?'<img alt="" onerror="this.remove()"/>':''}<span>${escHtml(label)}</span>${recipes.length?`<span class="cat-count">${recipes.length}</span>`:''}`;
+    b.addEventListener('click',()=>{
+      activeCat=id;
+      $('cat-scroll').querySelectorAll('.cat-chip').forEach(el=>el.classList.toggle('active',el===b));
+      loadCategory();
+    });
     $('cat-scroll').appendChild(b);
+    const img=b.querySelector('img');
+    if(img){b.classList.add('photo');setRecipeImage(img,recipeId(recipes[0]));}
   });
 }
 
+/* One main dish per day; other recipes only if the collection has none. */
+let tipRecipe=null;
+function tipCandidates(){
+  const main=allRecipes.filter(r=>categoriesOf(r).some(c=>/haupt.*gericht|main|dinner|lunch/i.test(c.replace(/\u00ad/g,''))));
+  return main.length?main:allRecipes;
+}
+function showTip(recipe){
+  tipRecipe=recipe;
+  const time=parseDur(recipe.totalTime||recipe.cookTime);
+  $('tip').innerHTML=`<img alt="" onerror="this.style.display='none'"/><div class="tip-body"><div class="tip-hint">${escHtml(t('tip_hint'))}</div><div class="tip-name">${escHtml(recipe.name||t('unknown'))}</div><div class="tip-actions"><button>${escHtml(t('tip_open'))}${time?`, ${time}`:''}</button><button>${escHtml(t('tip_other'))}</button></div></div>`;
+  setRecipeImage($('tip').querySelector('img'),recipeId(recipe));
+  $('tip').querySelectorAll('button')[1].addEventListener('click',ev=>{
+    ev.stopPropagation();
+    const others=tipCandidates().filter(r=>r!==tipRecipe);
+    if(others.length)showTip(others[Math.floor(Math.random()*others.length)]);
+  });
+}
+$('tip').addEventListener('click',()=>{if(tipRecipe)openRecipe(recipeId(tipRecipe),tipRecipe.name);});
+function renderTip(){
+  const list=tipCandidates();
+  if(!list.length)return;
+  const now=new Date(), day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+  showTip(list[day%list.length]);
+  updateTip();
+}
+function updateTip(){$('tip').hidden=!tipRecipe||!allRecipes.length||activeCat!=='__ALL__'||!!$('search-input').value.trim();}
+
 async function loadCategory(){
+  updateTip();
   const q=$('search-input').value.toLowerCase().trim();
   if(activeCat==='__ALL__'){renderCards(allRecipes,q);return;}
   setStatus('<span class="spinner"></span>'+t('loading'),false);$('recipe-grid').innerHTML='';
@@ -531,11 +688,10 @@ function renderCards(recipes,q){
   if(!f.length){setStatus(t('no_recipes'),false);return;}
   setStatus('',false);
   f.forEach(r=>{
-    const id=r.recipe_id||r.id;
-    const cat=Array.isArray(r.recipeCategory)?r.recipeCategory[0]:r.recipeCategory;
+    const id=recipeId(r);
     const total=parseDur(r.totalTime||r.cookTime);
     const card=document.createElement('div');card.className='card';
-    card.innerHTML=`<div class="card-img-wrap"><div class="card-placeholder"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg></div><img data-recipe-image="true" alt="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'"/></div><div class="card-body">${cat?`<div class="card-cat">${escHtml(cat)}</div>`:''}<div class="card-name">${escHtml(r.name||t('unknown'))}</div><div class="card-meta">${total?`<span class="meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${total}</span>`:''}${r.recipeYield?`<span class="meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> ${escHtml(r.recipeYield)}</span>`:''}</div></div>`;
+    card.innerHTML=`<div class="card-img-wrap"><div class="card-placeholder"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg></div><img data-recipe-image="true" alt="" onerror="this.style.display='none'"/>${total?`<span class="card-time">${total}</span>`:''}</div><div class="card-body"><div class="card-name">${escHtml(r.name||t('unknown'))}</div></div>`;
     card.addEventListener('click',()=>openRecipe(id,r.name));
     $('recipe-grid').appendChild(card); setRecipeImage(card.querySelector('img'),id);
   });
@@ -545,17 +701,15 @@ function renderCards(recipes,q){
 function stopAllTimers(){Object.values(activeTimers).forEach(tm=>clearInterval(tm.iv));Object.keys(activeTimers).forEach(k=>delete activeTimers[k]);}
 
 async function openRecipe(id,name){
-  stopAllTimers();currentRecipeId=id;
+  stopAllTimers();currentRecipeId=id;$('btn-cook').style.display='none';
   showView('detail');$('detail-recipe-title').textContent=name||'';
-  ['detail-title','detail-desc','detail-img','detail-meta','ingredient-list','instruction-list','detail-cats'].forEach(i=>{const el=$(i);if(el){el.innerHTML='';if(i==='detail-img'||i==='detail-desc')el.style.display='none';}});
+  ['detail-title','detail-desc','detail-img','detail-meta','ingredient-list','instruction-list'].forEach(i=>{const el=$(i);if(el){el.innerHTML='';if(i==='detail-img'||i==='detail-desc')el.style.display='none';}});
   setStatus('<span class="spinner"></span>'+t('loading_recipe'),false);
   try{
     const res=await proxyFetch(`recipes/${id}`);
     if(!res.ok)throw new Error(`HTTP ${res.status}`);
     currentRecipeData=await res.json();setStatus('',false);const r=currentRecipeData;
-    const img=$('detail-img');setRecipeImage(img,id);img.style.display='block';img.onerror=()=>img.style.display='none';
-    const cats=Array.isArray(r.recipeCategory)?r.recipeCategory:(r.recipeCategory?[r.recipeCategory]:[]);
-    $('detail-cats').innerHTML=cats.map(c=>`<span class="detail-cat">${escHtml(c)}</span>`).join('');
+    const img=$('detail-img');$('hero').classList.remove('no-photo');img.onerror=()=>{img.style.display='none';$('hero').classList.add('no-photo');};setRecipeImage(img,id);
     $('detail-title').textContent=r.name||'';
     if(r.description){$('detail-desc').textContent=r.description;$('detail-desc').style.display='block';}
     const meta=[];
@@ -563,12 +717,16 @@ async function openRecipe(id,name){
     if(parseDur(r.cookTime))meta.push([t('meta_cook'),parseDur(r.cookTime)]);
     if(parseDur(r.totalTime))meta.push([t('meta_total'),parseDur(r.totalTime)]);
     if(r.recipeYield)meta.push([t('meta_servings'),r.recipeYield]);
-    $('detail-meta').innerHTML=meta.map(([l,v])=>`<div class="meta-block"><div class="meta-block-label">${escHtml(l)}</div><div class="meta-block-val">${escHtml(v)}</div></div>`).join('');
+    $('detail-meta').innerHTML=meta.map(([l,v])=>`<span class="meta-pill">${escHtml(l)}<b>${escHtml(v)}</b></span>`).join('');
     rawIngredients=Array.isArray(r.recipeIngredient)?r.recipeIngredient:[];
     const yn=parseInt(r.recipeYield||'4');basePortions=yn>0?yn:1;currentPortions=basePortions;$('portion-val').textContent=currentPortions;renderIngredients();
     let steps=[];
     if(Array.isArray(r.recipeInstructions))steps=r.recipeInstructions.map(s=>typeof s==='string'?{text:s,duration:null}:{text:s.text||'',duration:s.duration||null});
     else if(typeof r.recipeInstructions==='string')steps=r.recipeInstructions.split('\n').filter(Boolean).map(s=>({text:s,duration:null}));
+    // Imported recipes may contain Markdown headings such as "## Preparation".
+    steps=steps.filter(s=>s.text.trim()&&!/^#+\s/.test(s.text));
+    cookSteps=steps.map(s=>s.text);
+    $('btn-cook').style.display=cookSteps.length?'':'none';
     const sc=$('instruction-list');
     steps.forEach((step,idx)=>{
       const div=document.createElement('div');div.className='step-item';const ts=isoToSec(step.duration);
@@ -582,6 +740,116 @@ async function openRecipe(id,name){
 
 function initTimer(idx,total){activeTimers[idx]={remaining:total,total,iv:null};const disp=$(`td-${idx}`),sb=$(`ts-${idx}`),rb=$(`tr-${idx}`);const upd=()=>{const tm=activeTimers[idx];disp.textContent=fmtTime(tm.remaining);disp.className='timer-display'+(tm.iv?' running':'')+(tm.remaining<=0?' done':'');};sb.addEventListener('click',()=>{const tm=activeTimers[idx];if(tm.remaining<=0)return;if(tm.iv){clearInterval(tm.iv);tm.iv=null;sb.className='timer-btn start';sb.textContent='▶';}else{tm.iv=setInterval(()=>{tm.remaining--;upd();if(tm.remaining<=0){clearInterval(tm.iv);tm.iv=null;sb.className='timer-btn start';sb.textContent='▶';if(navigator.vibrate)navigator.vibrate([300,100,300]);}},1000);sb.className='timer-btn pause';sb.textContent='⏸';}upd();});rb.addEventListener('click',()=>{const tm=activeTimers[idx];clearInterval(tm.iv);tm.iv=null;tm.remaining=tm.total;sb.className='timer-btn start';sb.textContent='▶';upd();});upd();}
 $('reset-steps').addEventListener('click',()=>{document.querySelectorAll('.step-item').forEach(el=>el.classList.remove('checked'));Object.keys(activeTimers).forEach(idx=>document.getElementById(`tr-${idx}`)?.click());});
+
+/* ════════════════════════════════════════════════════════ COOK MODE ═*/
+let cookSteps=[], cookIndex=0, cookTimers=[], cookTick=null, wakeLock=null, audio=null;
+
+// Times mentioned in a step. "15-30 min" uses the lower value; "1/2 hour" is skipped.
+function timesIn(text){
+  const found=[], re=/(^|[^\d\/.,])(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|bis|to)\s*\d+(?:[.,]\d+)?)?\s*(minuten?|minutes?|mins?|stunden?|std|hours?|hrs?|h)(?![a-zäöüß])/gi;
+  let m;
+  while((m=re.exec(text))){
+    const seconds=Math.round(parseFloat(m[2].replace(',','.'))*(/^(st|h)/i.test(m[3])?3600:60));
+    if(seconds>0 && seconds<=86400 && !found.includes(seconds)) found.push(seconds);
+  }
+  return found.slice(0,3);
+}
+const secToText=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return [h&&`${h} h`,m&&`${m} min`,r&&`${r} s`].filter(Boolean).join(' ');};
+
+// Ingredients whose name occurs in the step ("Linsen" also finds "Berglinsen").
+const FILLER=new Set(['oder','etwas','andere','anderer','anderes','dose','dosen','stück','frisch','frische','frischer','frisches','klein','kleine','kleiner','große','großer','nach','ohne','eine','einen','einer','braten','kochen','pulver','gehackt','gehackte','geschnitten','some','other','with','fresh','chopped','large','small','cups','taste']);
+const SHORT_FOOD=new Set(['öl','ei','oil','egg']);
+const PLANT_PART=/^(zehen?|knollen?|schoten?|wurzeln?|stangen?|blatt|blätter)$/;
+function ingredientsIn(text, ingredients){
+  const words=s=>(s.toLowerCase().match(/[a-zäöüß]+/g)||[]).filter(w=>SHORT_FOOD.has(w)||(w.length>3&&!FILLER.has(w)));
+  const stem=w=>w.slice(0,Math.max(4,w.length-2));
+  const spoken=words(text);
+  const same=(w,s)=>w===s||(w.length>3&&s.length>3&&(s.startsWith(stem(w))||(s.length>5&&(w.endsWith(s)||(w.startsWith(s)&&PLANT_PART.test(w.slice(s.length)))))));
+  return ingredients.filter(i=>words(i).some(w=>spoken.some(s=>same(w,s))));
+}
+
+async function keepAwake(){
+  try{ if(!wakeLock||wakeLock.released) wakeLock=await navigator.wakeLock.request('screen'); }catch{}
+  if(!cookOpen()) allowSleep();
+}
+function allowSleep(){ try{ wakeLock?.release(); }catch{} wakeLock=null; }
+const cookOpen=()=>$('cook-view').style.display==='flex';
+
+function beep(){
+  try{
+    [0,.35,.7].forEach(delay=>{
+      const o=audio.createOscillator(), g=audio.createGain(), at=audio.currentTime+delay;
+      o.frequency.value=880; g.gain.setValueAtTime(.25,at); g.gain.exponentialRampToValueAtTime(.001,at+.25);
+      o.connect(g).connect(audio.destination); o.start(at); o.stop(at+.25);
+    });
+  }catch{}
+  if(navigator.vibrate) navigator.vibrate([300,100,300]);
+}
+function startCookTimer(step, seconds){
+  // Sound must be unlocked by this tap, otherwise browsers keep it silent later.
+  try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); }catch{}
+  cookTimers.push({step, seconds, end:Date.now()+seconds*1000, done:false});
+  if(!cookTick) cookTick=setInterval(tickCookTimers,500);
+  renderCookTimers();
+}
+function tickCookTimers(){
+  cookTimers.forEach(tm=>{ if(!tm.done && Date.now()>=tm.end){ tm.done=true; beep(); } });
+  if(cookTimers.every(tm=>tm.done)){ clearInterval(cookTick); cookTick=null; }
+  renderCookTimers();
+}
+// Running timers stay visible on every step; a tap removes one.
+function renderCookTimers(){
+  const box=$('cook-timers'); box.innerHTML='';
+  const button=(text,cls,click)=>{const b=document.createElement('button');b.className='cook-timer'+cls;b.textContent=text;b.addEventListener('click',click);box.appendChild(b);};
+  timesIn(cookSteps[cookIndex]||'').filter(s=>!cookTimers.some(tm=>tm.step===cookIndex&&tm.seconds===s))
+    .forEach(s=>button(tf('timer_start',{time:secToText(s)}),'',()=>startCookTimer(cookIndex,s)));
+  cookTimers.forEach(tm=>{
+    const label=tm.step===cookIndex?'':tf('timer_step',{n:tm.step+1})+': ';
+    button(label+(tm.done?t('timer_done'):fmtTime(Math.max(0,Math.ceil((tm.end-Date.now())/1000))))+' ×',tm.done?' done':' running',()=>{cookTimers=cookTimers.filter(x=>x!==tm);renderCookTimers();});
+  });
+}
+function showCookStep(index){
+  cookIndex=index;
+  const total=cookSteps.length, factor=currentPortions/basePortions;
+  $('cook-count').textContent=tf('cook_step',{n:index+1,total});
+  $('cook-progress').innerHTML=cookSteps.map((_,i)=>`<i class="${i<=index?'done':''}"></i>`).join('');
+  $('cook-text').textContent=cookSteps[index];
+  $('cook-text').parentElement.scrollTop=0;
+  const matching=ingredientsIn(cookSteps[index],rawIngredients);
+  $('cook-side-title').textContent=t(matching.length?'cook_step_ingredients':'cook_all_ingredients');
+  $('cook-ingredients').innerHTML=(matching.length?matching:rawIngredients).map(i=>`<li>${escHtml(factor===1?i:scaleIngredient(i,factor))}</li>`).join('');
+  $('cook-prev').disabled=index===0;
+  $('cook-next').textContent=t(index+1<total?'cook_next':'cook_done');
+  renderCookTimers();
+}
+function openCookMode(){
+  if(!cookSteps.length)return;
+  $('cook-title').textContent=currentRecipeData?.name||'';
+  $('cook-view').style.display='flex';
+  document.documentElement.style.overflow='hidden';
+  keepAwake();
+  showCookStep(0);
+}
+function closeCookMode(){
+  clearInterval(cookTick);cookTick=null;cookTimers=[];
+  $('cook-view').style.display='none';
+  document.documentElement.style.overflow='';
+  allowSleep();
+}
+const cookForward=()=>cookIndex+1<cookSteps.length?showCookStep(cookIndex+1):closeCookMode();
+const cookBack=()=>{if(cookIndex>0)showCookStep(cookIndex-1);};
+$('btn-cook').addEventListener('click',openCookMode);
+$('cook-close').addEventListener('click',closeCookMode);
+$('cook-next').addEventListener('click',cookForward);
+$('cook-prev').addEventListener('click',cookBack);
+window.addEventListener('keydown',ev=>{
+  if(!cookOpen())return;
+  if(ev.key==='Escape')closeCookMode();
+  else if(ev.key==='ArrowRight'&&cookIndex+1<cookSteps.length)cookForward();
+  else if(ev.key==='ArrowLeft')cookBack();
+});
+// The browser drops the wake lock whenever the page is hidden.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cookOpen())keepAwake();});
 
 /* ════════════════════════════════════════════════════════ EDITOR ════*/
 function addIngredientRow(val=''){
@@ -745,7 +1013,7 @@ function showView(v){
   $('settings-fab').style.display='flex';
   window.scrollTo(0,0);
   if(v==='list'){$('list-view').style.display='block';}
-  else if(v==='detail'){$('detail-view').style.display='block';$('detail-bar').style.display='flex';}
+  else if(v==='detail'){$('detail-view').style.display='block';$('detail-bar').style.display='flex';$('settings-fab').style.display='none';}
   else if(v==='edit'){$('edit-view').style.display='block';$('edit-bar').style.display='flex';$('settings-fab').style.display='none';}
   else if(v==='import'){$('import-view').style.display='block';$('import-bar').style.display='flex';$('settings-fab').style.display='none';}
 }

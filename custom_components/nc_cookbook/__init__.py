@@ -52,7 +52,7 @@ async def async_setup_entry(hass, entry):
     if "nc-cookbook" not in hass.data.get("frontend_panels", {}):
         async_register_built_in_panel(
             hass, component_name="iframe", sidebar_title="Cookbook", sidebar_icon="mdi:chef-hat",
-            frontend_url_path="nc-cookbook", config={"url": "/nc_cookbook_panel/index.html?v=200"},
+            frontend_url_path="nc-cookbook", config={"url": "/nc_cookbook_panel/index.html?v=210"},
             require_admin=False,
         )
     entry.async_on_unload(entry.add_update_listener(_options_updated))

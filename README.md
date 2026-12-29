@@ -3,6 +3,8 @@
 A cookbook inside Home Assistant with a choice of **Local** or **Nextcloud** storage.
 Browse, search and categorize recipes, scale servings, use cooking timers, send ingredients
 to your HA shopping list, edit recipes and import them from recipe websites.
+**Cook mode** shows one step at a time in large type with its ingredients and timers.
+Colors follow the active Home Assistant theme, light or dark.
 English and German are supported.
 
 ## Install with GitHub / HACS

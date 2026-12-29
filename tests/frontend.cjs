@@ -12,7 +12,7 @@ const hass = {
 const element = () => ({addEventListener(){}, style:{}, classList:{add(){}, remove(){}}, value:'', querySelectorAll(){return [];}});
 const context = {console, URL, navigator:{language:'en'}, setTimeout, clearTimeout, setInterval, clearInterval,
   window:{parent:{document:{querySelector:()=>({hass})}},addEventListener(){}},
-  document:{getElementById:element, querySelectorAll:()=>[], documentElement:{style:{setProperty(){}}}}
+  document:{addEventListener(){}, getElementById:element, querySelectorAll:()=>[], documentElement:{style:{setProperty(){}}}}
 };
 vm.createContext(context);
 vm.runInContext(source, context);
@@ -26,6 +26,15 @@ vm.runInContext(source, context);
   await context.setRecipeImage(img, 'test-id');
   assert.equal(calls[2].type, 'auth/sign_path');
   assert.equal(img.src, '/signed-image');
+  await context.setRecipeImage({isConnected:true,style:{}}, 'test-id');
+  assert.equal(calls.length, 3, 'a photo shown twice is signed once');
+  const times = text => Array.from(context.timesIn(text));
+  assert.deepEqual(times('Mischen und ca. 5 min kochen.'), [300]);
+  assert.deepEqual(times('Alles für 40 – 60 Minuten köcheln, dann 1,5 Stunden ruhen.'), [2400, 5400]);
+  assert.deepEqual(times('1/2 Stunde quellen lassen, 3 Minzblätter, 200 ml, 2 Handvoll'), []);
+  assert.deepEqual(times('Bake 1 hour, rest 10 mins'), [3600, 600]);
+  assert.deepEqual(Array.from(context.ingredientsIn('Bohnen, Tofu, Linsen reingeben.', ['500g frische Bohnen','1 Dose Berglinsen','250g Tofu','1 Zwiebel'])), ['500g frische Bohnen','1 Dose Berglinsen','250g Tofu']);
+  assert.deepEqual(Array.from(context.ingredientsIn('Zwiebeln und Knoblauch in etwas Öl anbraten, Paprika oder Pilze dazu, zu Pulver mahlen.', ['3 Zwiebel(n)','2 Knoblauchzehe(n)','3 EL Agavendicksaft (oder andere Süße)','etwas Öl zum Braten','1 Paprikaschote(n)','1 EL Paprikapulver','200 ml Brühe'])), ['3 Zwiebel(n)','2 Knoblauchzehe(n)','etwas Öl zum Braten','1 Paprikaschote(n)']);
   assert.ok(!source.includes('fetch(api('));
   assert.ok(!source.includes('config.json'));
   console.log('Frontend: authenticated reads/writes, signed images and syntax OK');
