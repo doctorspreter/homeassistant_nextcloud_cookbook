@@ -146,6 +146,8 @@
   #cook-photo{flex-shrink:0;align-self:flex-start;max-width:100%;max-height:30vh;border-radius:16px;}
   #cook-timers{display:flex;flex-wrap:wrap;gap:12px;}
   .cook-timer{border:2px solid var(--border);border-radius:14px;padding:14px 22px;font-family:inherit;font-size:20px;font-weight:700;background:var(--bg-card);color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums;}
+  #cook-timer-device{margin-top:-14px;font-size:15px;color:var(--text-soft);}
+  #cook-timer-device:empty{display:none;}
   .cook-timer.running{border-color:var(--accent);}
   .cook-timer.done{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
   .cook-side{background:var(--bg-card);border-radius:16px;padding:20px;overflow:auto;}
@@ -374,6 +376,7 @@
       <img id="cook-photo" alt="" style="display:none"/>
       <p id="cook-text"></p>
       <div id="cook-timers"></div>
+      <p id="cook-timer-device"></p>
     </div>
     <div class="cook-side"><h2 id="cook-side-title"></h2><ul id="cook-ingredients"></ul></div>
   </div>
@@ -421,6 +424,7 @@ const I18N = {
     cook_start:"Start cooking", cook_close:"Close", cook_next:"Next", cook_done:"Done",
     cook_step:"Step {n} of {total}", cook_step_ingredients:"For this step", cook_all_ingredients:"All ingredients",
     timer_start:"Start {time} timer", timer_done:"Time is up", timer_step:"Step {n}",
+    timer_name:"{recipe} step {n}", timer_on:"Running on {device}", timer_local:"{device} is not reachable, the timer runs here",
   },
   de: {
     app_title:"Kochbuch", all:"Alle", search_placeholder:"Rezepte suchen…",
@@ -455,6 +459,7 @@ const I18N = {
     cook_start:"Kochen starten", cook_close:"Beenden", cook_next:"Weiter", cook_done:"Fertig",
     cook_step:"Schritt {n} von {total}", cook_step_ingredients:"Für diesen Schritt", cook_all_ingredients:"Alle Zutaten",
     timer_start:"Timer {time} starten", timer_done:"Zeit ist um", timer_step:"Schritt {n}",
+    timer_name:"{recipe} Schritt {n}", timer_on:"Läuft auf {device}", timer_local:"{device} ist nicht erreichbar, der Timer läuft hier",
   },
 };
 
@@ -815,15 +820,102 @@ function beep(){
 function startCookTimer(step, seconds){
   // Sound must be unlocked by this tap, otherwise browsers keep it silent later.
   try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); }catch{}
-  cookTimers.push({step, seconds, end:Date.now()+seconds*1000, done:false});
-  if(!cookTick) cookTick=setInterval(tickCookTimers,500);
+  const tm=newCookTimer(step,seconds);
+  const [ready,away]=[true,false].map(state=>timerDevices.filter(entity=>deviceReady(entity)===state));
+  ready.forEach(entity=>startOnDevice(entity,tm));
+  if(away.length&&!ready.length) showToast(tf('timer_local',{device:away.map(deviceName).join(', ')}),'err');
   renderCookTimers();
 }
+function newCookTimer(step, seconds){
+  // links: timer id on each device; left: remaining seconds while paused there.
+  const tm={step, seconds, name:timerName(step), end:Date.now()+seconds*1000, left:null, done:false, links:{}};
+  cookTimers.push(tm);
+  if(!cookTick) cookTick=setInterval(tickCookTimers,500);
+  return tm;
+}
+function removeCookTimer(tm){
+  tm.removed=true; cookTimers=cookTimers.filter(x=>x!==tm);
+  tellDevices(tm,'cancel_timer'); renderCookTimers();
+}
 function tickCookTimers(){
-  cookTimers.forEach(tm=>{ if(!tm.done && Date.now()>=tm.end){ tm.done=true; beep(); } });
+  cookTimers.forEach(tm=>{
+    // A device reports the end itself. If that report is missing, the browser rings.
+    const grace=Object.keys(tm.links).length?3000:0;
+    if(!tm.done && tm.left===null && Date.now()>=tm.end+grace){ tm.done=true; beep(); }
+  });
   if(cookTimers.every(tm=>tm.done)){ clearInterval(cookTick); cookTick=null; }
   renderCookTimers();
 }
+
+/* Timers on devices such as voice assistants, through Home Assistant's timer lists. */
+let timerDevices=[], timerSubs=[];
+const timerName=step=>tf('timer_name',{recipe:currentRecipeData?.name||t('app_title'),n:step+1});
+function deviceName(entity){
+  const {states,entities,devices}=ha(), device=devices?.[entities?.[entity]?.device_id];
+  return device?.name_by_user||device?.name||states[entity]?.attributes?.friendly_name||entity;
+}
+// The timer list stays available while its device is offline, so look at the other entities of the device.
+function deviceReady(entity){
+  const {states,entities}=ha(), alive=e=>states[e]&&states[e].state!=='unavailable', id=entities?.[entity]?.device_id;
+  const others=id?Object.keys(entities).filter(e=>e!==entity&&entities[e].device_id===id&&states[e]):[];
+  return !!alive(entity)&&(!others.length||others.some(alive));
+}
+function callDevice(entity, service, data, answer=false){
+  return ha().callWS({type:'call_service', domain:'timer_list', service, service_data:data, target:{entity_id:entity}, ...(answer?{return_response:true}:{})});
+}
+function tellDevices(tm, service, except){
+  Object.entries(tm.links).forEach(([entity,id])=>{ if(entity!==except) callDevice(entity,service,{timer_id:id}).catch(()=>{}); });
+}
+async function startOnDevice(entity, tm){
+  try{
+    const result=await callDevice(entity,'create_timer',{name:tm.name, duration:{seconds:tm.seconds}},true);
+    const id=result.response[entity].timer_id;
+    if(tm.removed) callDevice(entity,'cancel_timer',{timer_id:id}).catch(()=>{});
+    else if(!tm.done) tm.links[entity]=id;
+  }catch{ showToast(tf('timer_local',{device:deviceName(entity)}),'err'); }
+  renderCookTimers();
+}
+// Applies what happened on a device, for example a timer stopped by voice.
+function applyDeviceTimer(entity, item, event){
+  let tm=cookTimers.find(x=>x.links[entity]===item.timer_id);
+  const status=event==='removed'?'cancelled':item.status, fresh=!tm;
+  if(!tm){
+    if(status!=='active'&&status!=='paused') return;
+    // Either the timer started a moment ago or one left running earlier.
+    tm=cookTimers.find(x=>!x.done&&!x.links[entity]&&x.name===item.name&&x.seconds===item.created_duration);
+    if(!tm){
+      const step=cookSteps.findIndex((_,i)=>timerName(i)===item.name);
+      if(step<0) return;
+      tm=newCookTimer(step,item.created_duration);
+    }
+    tm.links[entity]=item.timer_id;
+  }
+  if(status==='cancelled'){ delete tm.links[entity]; if(!tm.done) removeCookTimer(tm); }
+  else if(status==='finished'){
+    delete tm.links[entity]; tm.rang=tm.rang||deviceReady(entity);
+    if(!tm.done&&!Object.keys(tm.links).length){ tm.done=true; if(!tm.rang) beep(); }
+  }else{
+    const paused=status==='paused';
+    if(!fresh&&paused!==(tm.left!==null)) tellDevices(tm,paused?'pause_timer':'unpause_timer',entity);
+    tm.left=paused?item.remaining:null; tm.end=Date.now()+item.remaining*1000;
+  }
+}
+function watchDevices(){
+  unwatchDevices();
+  const connection=ha().connection;
+  const subs=timerSubs=timerDevices.map(entity=>Promise.resolve(connection.subscribeMessage(message=>{
+    if(timerSubs!==subs) return;
+    if(message.type==='timers'){
+      message.timers.forEach(item=>applyDeviceTimer(entity,item));
+      // After a restart of Home Assistant its timers are gone; they go on here.
+      cookTimers.forEach(tm=>{ if(tm.links[entity]&&!message.timers.some(item=>item.timer_id===tm.links[entity])) delete tm.links[entity]; });
+    }else applyDeviceTimer(entity,message.timer,message.event_type);
+    renderCookTimers();
+  },{type:'timer_list/item/subscribe', entity_id:entity})).catch(()=>null));
+}
+function unwatchDevices(){ timerSubs.forEach(sub=>sub.then(stop=>stop?.())); timerSubs=[]; }
+window.addEventListener('pagehide',unwatchDevices);
+
 // Running timers stay visible on every step; a tap removes one.
 function renderCookTimers(){
   const box=$('cook-timers'); box.innerHTML='';
@@ -832,8 +924,10 @@ function renderCookTimers(){
     .forEach(s=>button(tf('timer_start',{time:secToText(s)}),'',()=>startCookTimer(cookIndex,s)));
   cookTimers.forEach(tm=>{
     const label=tm.step===cookIndex?'':tf('timer_step',{n:tm.step+1})+': ';
-    button(label+(tm.done?t('timer_done'):fmtTime(Math.max(0,Math.ceil((tm.end-Date.now())/1000))))+' ×',tm.done?' done':' running',()=>{cookTimers=cookTimers.filter(x=>x!==tm);renderCookTimers();});
+    button(label+(tm.done?t('timer_done'):(tm.left!==null?'⏸ ':'')+fmtTime(Math.max(0,Math.ceil(tm.left??(tm.end-Date.now())/1000))))+' ×',tm.done?' done':' running',()=>removeCookTimer(tm));
   });
+  const used=[...new Set(cookTimers.flatMap(tm=>tm.done?[]:Object.keys(tm.links)))];
+  $('cook-timer-device').textContent=used.length?tf('timer_on',{device:used.map(deviceName).join(', ')}):'';
 }
 function showCookStep(index){
   cookIndex=index;
@@ -863,8 +957,11 @@ function openCookMode(){
   document.documentElement.style.overflow='hidden';
   keepAwake();
   showCookStep(0);
+  watchDevices();
 }
 function closeCookMode(){
+  // Timers on a device keep running there and reappear when cook mode opens again.
+  unwatchDevices();
   clearInterval(cookTick);cookTick=null;cookTimers=[];
   $('cook-view').style.display='none';
   document.documentElement.style.overflow='';
@@ -1125,7 +1222,7 @@ window.addEventListener('load', async () => {
       const d = await r.json();
       window._nc_todo_entity = d.todo_entity || '';
       window._cookbook_mode = d.mode;
-
+      timerDevices = d.timer_entities || [];
     }
   }catch(e){ console.error('config load:', e); }
 

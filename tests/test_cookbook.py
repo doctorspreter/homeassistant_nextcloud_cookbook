@@ -233,6 +233,17 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         flow.hass = SimpleNamespace(data={}, async_create_task=asyncio.create_task)
         return flow
 
+    async def test_timer_devices_are_saved_and_can_be_cleared(self):
+        devices = ["timer_list.kitchen", "timer_list.living_room"]
+        self.assertEqual(mode_schema({})({"mode": "local", "timer_entities": devices})["timer_entities"], devices)
+        with self.assertRaises(Exception):
+            mode_schema({})({"mode": "local", "timer_entities": ["light.kitchen"]})
+        for chosen in (devices, []):
+            flow = self.options(options={"mode": "local", "timer_entities": ["timer_list.old"]})
+            flow.async_create_entry = lambda title, data: data
+            result = await flow.async_step_init({"mode": "local", **({"timer_entities": chosen} if chosen else {})})
+            self.assertEqual(result["timer_entities"], chosen)
+
     async def test_old_entries_default_to_nextcloud(self):
         self.assertEqual(settings(self.options().config_entry)["mode"], "nextcloud")
 

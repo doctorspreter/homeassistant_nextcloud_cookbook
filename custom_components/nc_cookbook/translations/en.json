@@ -6,7 +6,11 @@
         "description": "Choose where recipes are stored. Local recipes survive integration updates.",
         "data": {
           "mode": "Storage",
-          "todo_entity": "Shopping list"
+          "todo_entity": "Shopping list",
+          "timer_entities": "Timer devices"
+        },
+        "data_description": {
+          "timer_entities": "Cook mode starts its timers on these devices, for example a voice assistant. Leave empty to run timers in the browser."
         }
       },
       "nextcloud": {
@@ -45,7 +49,11 @@
         "description": "Choose where recipes are stored. Local recipes survive integration updates.",
         "data": {
           "mode": "Storage",
-          "todo_entity": "Shopping list"
+          "todo_entity": "Shopping list",
+          "timer_entities": "Timer devices"
+        },
+        "data_description": {
+          "timer_entities": "Cook mode starts its timers on these devices, for example a voice assistant. Leave empty to run timers in the browser."
         }
       },
       "nextcloud": {

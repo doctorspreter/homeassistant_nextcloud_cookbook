@@ -6,7 +6,11 @@
         "description": "Speicherort wählen. Lokale Rezepte bleiben auch bei Updates erhalten.",
         "data": {
           "mode": "Speicherort",
-          "todo_entity": "Einkaufsliste"
+          "todo_entity": "Einkaufsliste",
+          "timer_entities": "Timer-Geräte"
+        },
+        "data_description": {
+          "timer_entities": "Der Kochmodus startet seine Timer auf diesen Geräten, zum Beispiel auf einem Sprachassistenten. Ohne Auswahl laufen sie im Browser."
         }
       },
       "nextcloud": {
@@ -45,7 +49,11 @@
         "description": "Speicherort wählen. Lokale Rezepte bleiben auch bei Updates erhalten.",
         "data": {
           "mode": "Speicherort",
-          "todo_entity": "Einkaufsliste"
+          "todo_entity": "Einkaufsliste",
+          "timer_entities": "Timer-Geräte"
+        },
+        "data_description": {
+          "timer_entities": "Der Kochmodus startet seine Timer auf diesen Geräten, zum Beispiel auf einem Sprachassistenten. Ohne Auswahl laufen sie im Browser."
         }
       },
       "nextcloud": {

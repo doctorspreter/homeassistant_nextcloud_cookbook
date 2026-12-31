@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .backend import BackendError, LocalBackend, NextcloudBackend
-from .const import CONF_MODE, CONF_TODO_ENTITY, DOMAIN, LOCAL, NEXTCLOUD, settings
+from .const import CONF_MODE, CONF_TIMER_ENTITIES, CONF_TODO_ENTITY, DOMAIN, LOCAL, NEXTCLOUD, settings
 
 
 def mode_schema(values):
@@ -21,6 +21,8 @@ def mode_schema(values):
         ),
         vol.Optional(CONF_TODO_ENTITY, description={"suggested_value": values.get(CONF_TODO_ENTITY)}):
             selector.EntitySelector(selector.EntitySelectorConfig(domain="todo")),
+        vol.Optional(CONF_TIMER_ENTITIES, description={"suggested_value": values.get(CONF_TIMER_ENTITIES)}):
+            selector.EntitySelector(selector.EntitySelectorConfig(domain="timer_list", multiple=True)),
     })
 
 
@@ -122,7 +124,9 @@ class NcCookbookOptionsFlow(ConnectionFlow, config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         current = settings(self.config_entry)
         if user_input is not None:
-            self._pending = {**current, **user_input, CONF_TODO_ENTITY: user_input.get(CONF_TODO_ENTITY) or ""}
+            # Cleared fields are missing from the input and must not keep their old value.
+            self._pending = {**current, **user_input, CONF_TODO_ENTITY: user_input.get(CONF_TODO_ENTITY) or "",
+                             CONF_TIMER_ENTITIES: user_input.get(CONF_TIMER_ENTITIES) or []}
             self._storage_id = current.get("storage_id", self.config_entry.entry_id)
             if user_input[CONF_MODE] == NEXTCLOUD:
                 return await self.async_step_nextcloud()

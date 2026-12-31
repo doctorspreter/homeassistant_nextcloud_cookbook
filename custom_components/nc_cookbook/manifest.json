@@ -1,7 +1,7 @@
 {
   "domain": "nc_cookbook",
   "name": "Cookbook",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "documentation": "https://github.com/doctorspreter/homeassistant_nextcloud_cookbook",
   "issue_tracker": "https://github.com/doctorspreter/homeassistant_nextcloud_cookbook/issues",
   "requirements": [],

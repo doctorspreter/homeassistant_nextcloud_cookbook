@@ -61,6 +61,17 @@ reduced to 1600 pixels and stored without camera metadata such as the location. 
 photo or deleting the recipe also deletes the file. The Nextcloud Cookbook format has no step
 photos, so they are not available in Nextcloud mode.
 
+## Timers on a voice assistant
+
+Choose **Timer devices** in **Settings → Devices & services → Cookbook → Configure**. Cook mode
+then starts its timers there, for example on a Home Assistant Voice Preview Edition: the device
+shows and rings them, and "stop the timer" works by voice. Cook mode follows changes made on the
+device. Timers keep running when cook mode is closed and reappear when the recipe is opened in
+cook mode again. If no device is reachable, the timer runs in the browser as before.
+
+This needs a Home Assistant version with timer lists (tested with 2026.12.4) and a device that
+offers a `timer_list` entity. Without a selection, timers run in the browser.
+
 ## Notes are a separate integration
 
 Cookbook 2.0 contains **no Notes backend or Notes card**. Install
@@ -93,6 +104,10 @@ Tests in a Home Assistant Python environment:
 python -m unittest discover -s tests -v
 node tests/frontend.cjs
 ```
+
+## 2.3.0
+
+- Cook mode timers can run on voice assistants and other devices with a timer list.
 
 ## 2.2.0
 

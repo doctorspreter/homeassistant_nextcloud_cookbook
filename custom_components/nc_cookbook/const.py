@@ -2,6 +2,7 @@
 DOMAIN = "nc_cookbook"
 CONF_MODE = "mode"
 CONF_TODO_ENTITY = "todo_entity"
+CONF_TIMER_ENTITIES = "timer_entities"
 LOCAL = "local"
 NEXTCLOUD = "nextcloud"
 

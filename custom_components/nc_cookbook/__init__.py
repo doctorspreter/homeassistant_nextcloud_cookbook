@@ -14,7 +14,7 @@ from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.helpers import entity_registry as er
 
 from .backend import BackendError, LocalBackend, NextcloudBackend
-from .const import CONF_MODE, CONF_TODO_ENTITY, DOMAIN, LOCAL, settings
+from .const import CONF_MODE, CONF_TIMER_ENTITIES, CONF_TODO_ENTITY, DOMAIN, LOCAL, settings
 from .importer import MAX_IMAGE
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,7 +43,8 @@ async def async_setup_entry(hass, entry):
     await local.run(local.store.load)  # Fail visibly on corrupt data; never overwrite it.
     state.update(entry_id=entry.entry_id, local=local, storage_id=storage_id,
                  backend=local if config[CONF_MODE] == LOCAL else NextcloudBackend(hass, config),
-                 mode=config[CONF_MODE], todo_entity=resolve_todo(hass, config))
+                 mode=config[CONF_MODE], todo_entity=resolve_todo(hass, config),
+                 timer_entities=config.get(CONF_TIMER_ENTITIES) or [])
     if not state.get("registered"):
         hass.http.register_view(CookbookView(hass))
         await hass.http.async_register_static_paths([
@@ -53,7 +54,7 @@ async def async_setup_entry(hass, entry):
     if "nc-cookbook" not in hass.data.get("frontend_panels", {}):
         async_register_built_in_panel(
             hass, component_name="iframe", sidebar_title="Cookbook", sidebar_icon="mdi:chef-hat",
-            frontend_url_path="nc-cookbook", config={"url": "/nc_cookbook_panel/index.html?v=220"},
+            frontend_url_path="nc-cookbook", config={"url": "/nc_cookbook_panel/index.html?v=230"},
             require_admin=False,
         )
     entry.async_on_unload(entry.add_update_listener(_options_updated))
@@ -86,7 +87,8 @@ class CookbookView(HomeAssistantView):
         if backend is None:
             return self.json({"error": "Cookbook is not loaded"}, status_code=503)
         if method == "GET" and path == "__config__":
-            return self.json({"mode": state["mode"], "todo_entity": state["todo_entity"]})
+            return self.json({"mode": state["mode"], "todo_entity": state["todo_entity"],
+                              "timer_entities": state["timer_entities"]})
         # An allowlist prevents arbitrary Nextcloud endpoints and path traversal.
         is_recipe = bool(re.fullmatch(r"recipes/[A-Za-z0-9_-]+", path))
         is_image = bool(re.fullmatch(r"recipes/[A-Za-z0-9_-]+/image", path))

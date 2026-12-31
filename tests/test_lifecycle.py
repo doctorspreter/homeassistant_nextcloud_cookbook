@@ -11,9 +11,41 @@ import aiohttp
 from homeassistant import bootstrap, loader
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.setup import async_setup_component
 
 
 class LifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def check_timer_list(self, hass, client, token):
+        """The WebSocket messages the panel sends, against Home Assistant's own timer list."""
+        try:
+            from homeassistant.components.timer_list import DATA_COMPONENT, InMemoryTimerListEntity
+        except ImportError:
+            return  # Home Assistant without timer lists: the panel keeps its own timers.
+        self.assertTrue(await async_setup_component(hass, 'timer_list', {}))
+        entity = InMemoryTimerListEntity()
+        entity.entity_id = 'timer_list.kitchen'
+        await hass.data[DATA_COMPONENT].async_add_entities([entity])
+        async with client.ws_connect('http://127.0.0.1:18124/api/websocket') as ws:
+            await ws.receive_json()
+            await ws.send_json({'type':'auth', 'access_token':token})
+            self.assertEqual((await ws.receive_json())['type'], 'auth_ok')
+            await ws.send_json({'id':1, 'type':'timer_list/item/subscribe', 'entity_id':'timer_list.kitchen'})
+            self.assertTrue((await ws.receive_json())['success'])
+            self.assertEqual((await ws.receive_json())['event'], {'type':'timers', 'timers':[]})
+            call = {'type':'call_service', 'domain':'timer_list', 'target':{'entity_id':'timer_list.kitchen'}}
+            await ws.send_json({**call, 'id':2, 'service':'create_timer', 'return_response':True,
+                                'service_data':{'name':'Soup step 1', 'duration':{'seconds':300}}})
+            answers = [await ws.receive_json(), await ws.receive_json()]
+            created = next(a['event'] for a in answers if a['type'] == 'event')
+            timer_id = next(a['result'] for a in answers if a['type'] == 'result')['response']['timer_list.kitchen']['timer_id']
+            self.assertEqual((created['event_type'], created['timer']['timer_id'], created['timer']['status']), ('created', timer_id, 'active'))
+            self.assertEqual((created['timer']['name'], created['timer']['created_duration']), ('Soup step 1', 300))
+            for number, (service, status) in enumerate((('pause_timer','paused'), ('unpause_timer','active'), ('cancel_timer','cancelled')), 3):
+                await ws.send_json({**call, 'id':number, 'service':service, 'service_data':{'timer_id':timer_id}})
+                answers = [await ws.receive_json(), await ws.receive_json()]
+                self.assertTrue(next(a for a in answers if a['type'] == 'result')['success'])
+                self.assertEqual(next(a['event'] for a in answers if a['type'] == 'event')['timer']['status'], status)
+
     async def test_setup_routes_options_reload_and_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -46,10 +78,14 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(response.status, 200)
                         rid = (await response.json())['id']
                     async with client.get(url+'__config__', headers=headers) as response:
-                        self.assertEqual((await response.json())['mode'], 'local')
-                    options = await hass.config_entries.options.async_init(entry.entry_id, data={'mode':'local'})
+                        config = await response.json()
+                        self.assertEqual((config['mode'], config['timer_entities']), ('local', []))
+                    options = await hass.config_entries.options.async_init(entry.entry_id, data={'mode':'local','timer_entities':['timer_list.kitchen']})
                     self.assertEqual(options['type'], 'create_entry')
                     await hass.async_block_till_done()
+                    async with client.get(url+'__config__', headers=headers) as response:
+                        self.assertEqual((await response.json())['timer_entities'], ['timer_list.kitchen'])
+                    await self.check_timer_list(hass, client, token)
                     self.assertEqual(entry.state, ConfigEntryState.LOADED)
                     async with client.get(url+'recipes/'+rid, headers=headers) as response:
                         self.assertEqual((await response.json())['name'], 'Lifecycle recipe')
