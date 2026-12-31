@@ -58,6 +58,15 @@ class RecipeStore:
             raise ValueError("Invalid image identifier")
         return (self.root / "images" / name).read_bytes(), image["type"]
 
+    def has_image(self, name):
+        return (isinstance(name, str) and len(name) == 32 and not set(name) - set("0123456789abcdef")
+                and (self.root / "images" / name).is_file())
+
+    def delete_images(self, names):
+        for name in names:
+            if self.has_image(name):
+                (self.root / "images" / name).unlink()
+
     def commit_import(self, incoming, source):
         """Add a complete snapshot once; repeat imports never overwrite edits."""
         data = copy.deepcopy(self.load())

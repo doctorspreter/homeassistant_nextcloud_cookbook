@@ -53,6 +53,20 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(entry.state, ConfigEntryState.LOADED)
                     async with client.get(url+'recipes/'+rid, headers=headers) as response:
                         self.assertEqual((await response.json())['name'], 'Lifecycle recipe')
+                    photo = b'\xff\xd8\xff photo'
+                    async with client.post(url+'step-images', data=photo) as response:
+                        self.assertEqual(response.status, 401)
+                    async with client.post(url+'step-images', headers=headers, data=b'<svg/>') as response:
+                        self.assertEqual(response.status, 400)
+                    async with client.post(url+'step-images', headers=headers, data=photo) as response:
+                        self.assertEqual(response.status, 200)
+                        photo_url = url+'step-images/'+(await response.json())['id']
+                    async with client.get(photo_url, headers=headers) as response:
+                        self.assertEqual((response.content_type, await response.read()), ('image/jpeg', photo))
+                    async with client.get(photo_url) as response:
+                        self.assertEqual(response.status, 401)
+                    async with client.get(url+'step-images/not-a-photo', headers=headers) as response:
+                        self.assertEqual(response.status, 404)
                     async with client.get(url+'settings', headers=headers) as response:
                         self.assertEqual(response.status, 404)
                     # Exercise the actual HA options manager including progress.
@@ -62,6 +76,8 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                         switch = await hass.config_entries.options.async_configure(switch['flow_id'], {'url':'https://cloud.example','username':'test','password':'secret'})
                     await hass.async_block_till_done()
                     self.assertEqual(entry.state, ConfigEntryState.LOADED)
+                    async with client.get(photo_url, headers=headers) as response:
+                        self.assertEqual(response.status, 404, 'step photos exist only in local mode')
                     switch = await hass.config_entries.options.async_init(entry.entry_id, data={'mode':'local'})
                     self.assertEqual(switch['step_id'], 'transfer')
                     with patch('custom_components.nc_cookbook.backend.LocalBackend.import_nextcloud', return_value=0):

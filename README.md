@@ -3,7 +3,8 @@
 A cookbook inside Home Assistant with a choice of **Local** or **Nextcloud** storage.
 Browse, search and categorize recipes, scale servings, use cooking timers, send ingredients
 to your HA shopping list, edit recipes and import them from recipe websites.
-**Cook mode** shows one step at a time in large type with its ingredients and timers.
+**Cook mode** shows one step at a time in large type with its ingredients and timers,
+in front of the recipe photo. With local storage, each step can have its own photo.
 Colors follow the active Home Assistant theme, light or dark.
 English and German are supported.
 
@@ -52,6 +53,14 @@ internet. Website imports support JSON-LD and HTML microdata; sites without read
 Recipe markup, behind a login, or requiring JavaScript may not import. Only public HTTP(S)
 website/image URLs are accepted; private addresses and SVG files are rejected.
 
+## Step photos
+
+In local mode, **Edit → Instructions → Add photo** attaches an optional photo to a step, on
+phones directly from the camera. It appears below the step and in cook mode. Photos are
+reduced to 1600 pixels and stored without camera metadata such as the location. Removing a
+photo or deleting the recipe also deletes the file. The Nextcloud Cookbook format has no step
+photos, so they are not available in Nextcloud mode.
+
 ## Notes are a separate integration
 
 Cookbook 2.0 contains **no Notes backend or Notes card**. Install
@@ -82,7 +91,13 @@ Tests in a Home Assistant Python environment:
 
 ```sh
 python -m unittest discover -s tests -v
+node tests/frontend.cjs
 ```
+
+## 2.2.0
+
+- Cook mode uses the recipe photo as its background.
+- Optional photos for single steps (local storage).
 
 ## 2.0.0
 

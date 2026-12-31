@@ -3,14 +3,18 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 import uuid
 from urllib.parse import quote
 
 import aiohttp
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .importer import IMAGE_TYPES, MAX_IMAGE, download, normalize, parse_recipe
+from .importer import IMAGE_TYPES, MAX_IMAGE, download, image_type, normalize, parse_recipe
 from .storage import RecipeStore
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class BackendError(Exception):
@@ -88,6 +92,28 @@ class LocalBackend:
             raise BackendError(404, "No image")
         return await self.run(self.store.read_image, record["image"])
 
+    async def add_step_image(self, body):
+        """Store a photo; it belongs to a recipe once stepImages names it."""
+        kind = image_type(body)
+        if len(body) > MAX_IMAGE:
+            raise ValueError("Image exceeds size limit")
+        return (await self.run(self.store.write_image, body, kind))["file"]
+
+    async def step_image(self, name):
+        if not await self.run(self.store.has_image, name):
+            raise BackendError(404, "No image")
+        body, _ = await self.run(self.store.read_image, {"file": name, "type": ""})
+        return body, image_type(body)
+
+    async def drop_step_images(self, before, records):
+        """Delete photos that were removed from a recipe and are used nowhere else."""
+        used = {name for record in records.values() for name in step_images(record["recipe"])}
+        used |= {record["image"]["file"] for record in records.values() if record.get("image")}
+        try:
+            await self.run(self.store.delete_images, set(step_images(before)) - used - {""})
+        except OSError:
+            _LOGGER.warning("Could not delete unused step photos")
+
     async def request(self, method, path, data=None):
         async with self.lock:
             collection = await self.run(self.store.load)
@@ -108,8 +134,9 @@ class LocalBackend:
                 rid = path.split("/")[-1]
                 if rid not in records:
                     raise BackendError(404, "Recipe not found")
-                del records[rid]
+                removed = records.pop(rid)["recipe"]
                 await self.run(self.store.save, collection)
+                await self.drop_step_images(removed, records)
                 return None
             if path == "import":
                 document, url = await download(data.get("url", ""))
@@ -120,7 +147,14 @@ class LocalBackend:
                 raise BackendError(404, "Recipe not found")
             old = records.get(rid, {})
             # Preserve Schema.org fields not exposed in the simple editor.
-            recipe = {**old.get("recipe", {}), **recipe, "id": rid, "recipe_id": rid}
+            before = old.get("recipe", {})
+            photos = []
+            for name in match_step_images(before, recipe):
+                photos.append(name if await self.run(self.store.has_image, name) else "")
+            recipe = {**before, **recipe, "id": rid, "recipe_id": rid}
+            recipe.pop("stepImages", None)
+            if any(photos):
+                recipe["stepImages"] = photos
             record = {"recipe": recipe}
             if recipe.get("image") == old.get("recipe", {}).get("image") and old.get("image"):
                 record["image"] = old["image"]
@@ -129,6 +163,7 @@ class LocalBackend:
                 record["image"] = await self.run(self.store.write_image, *image)
             records[rid] = record
             await self.run(self.store.save, collection)
+            await self.drop_step_images(before, records)
             return recipe
 
     async def import_nextcloud(self, remote):
@@ -158,6 +193,26 @@ class LocalBackend:
                     image = None
                 incoming.append((rid, recipe, image))
             return await self.run(self.store.commit_import, incoming, source)
+
+
+def step_images(recipe):
+    value = recipe.get("stepImages")
+    return [name if isinstance(name, str) else "" for name in value] if isinstance(value, list) else []
+
+
+def match_step_images(before, recipe):
+    """One photo name (or "") per step.
+
+    Clients that do not know step photos omit the field; their photos then
+    follow the unchanged step texts.
+    """
+    steps = recipe["recipeInstructions"]
+    if "stepImages" in recipe:
+        photos = step_images(recipe)
+    else:
+        known = dict(zip(before.get("recipeInstructions", []), step_images(before)))
+        photos = [known.get(step, "") for step in steps]
+    return (photos + [""] * len(steps))[:len(steps)]
 
 
 def categories(recipe):

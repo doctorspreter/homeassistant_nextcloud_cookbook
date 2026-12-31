@@ -117,6 +117,7 @@
   .step-item.checked .step-num{background:var(--green);color:#000;}
   .step-text{font-size:18px;color:var(--text);line-height:1.55;flex:1;padding-top:4px;}
   .step-item.checked .step-text{text-decoration:line-through;color:var(--text-dim);}
+  .step-photo{display:block;max-width:calc(100% - 48px);max-height:300px;margin:12px 0 0 48px;border-radius:var(--radius);}
   .step-timer{display:flex;align-items:center;gap:6px;margin-top:8px;margin-left:48px;}
   .timer-display{font-family:monospace;font-size:14px;color:var(--text-soft);background:var(--bg-card2);padding:4px 10px;border-radius:6px;min-width:64px;text-align:center;}
   .timer-display.running{color:var(--accent);background:var(--accent-dim);}
@@ -127,6 +128,11 @@
   .timer-btn.pause{background:var(--accent);color:var(--on-accent);}
 
   #cook-view{display:none;position:fixed;inset:0;z-index:150;background:var(--backdrop,var(--bg));flex-direction:column;}
+  /* The recipe photo fills cook mode; a shade in front keeps text readable in every theme. */
+  #cook-bg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;visibility:hidden;}
+  #cook-view.photo{--text:#fff;--text-soft:rgba(255,255,255,.8);--border:rgba(255,255,255,.2);--bg-card:rgba(var(--shade),.62);--bg-card2:rgba(var(--shade),.72);--bg-input:rgba(255,255,255,.3);color:var(--text);}
+  #cook-view.photo #cook-bg{visibility:visible;}
+  #cook-view.photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(var(--shade),.82),rgba(var(--shade),.6));}
   .cook-head{display:flex;align-items:center;gap:16px;padding:16px 24px;font-size:17px;font-weight:600;}
   #cook-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #cook-count{white-space:nowrap;}
@@ -137,6 +143,7 @@
   .cook-step{overflow:auto;display:flex;flex-direction:column;gap:28px;padding:0 20px;}
   .cook-step::before,.cook-step::after{content:"";flex:1;}
   #cook-text{font-size:clamp(24px,3vw,38px);line-height:1.4;font-weight:500;overflow-wrap:break-word;}
+  #cook-photo{flex-shrink:0;align-self:flex-start;max-width:100%;max-height:30vh;border-radius:16px;}
   #cook-timers{display:flex;flex-wrap:wrap;gap:12px;}
   .cook-timer{border:2px solid var(--border);border-radius:14px;padding:14px 22px;font-family:inherit;font-size:20px;font-weight:700;background:var(--bg-card);color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums;}
   .cook-timer.running{border-color:var(--accent);}
@@ -151,10 +158,10 @@
   @media(max-width:900px){
     .two-col{grid-template-columns:minmax(0,1fr);}.ing-card{position:static;max-height:none;}
     .cook-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px;padding:16px;}
-    .cook-step{padding:0;}.cook-side{max-height:28vh;padding:14px 16px;}
+    .cook-step{padding:0;gap:18px;}#cook-photo{max-height:24vh;}.cook-side{max-height:28vh;padding:14px 16px;}
     .cook-head{padding:12px 16px;font-size:15px;gap:10px;}#cook-progress{padding:0 16px;}.cook-nav{padding:0 16px 16px;}
   }
-  @media(max-width:600px){.hero-body{flex-direction:column;align-items:stretch;}.hero h1{font-size:28px;}}
+  @media(max-width:600px){.hero-body{flex-direction:column;align-items:stretch;}.hero h1{font-size:28px;}.step-photo{max-width:100%;margin-left:0;}}
 
   #edit-view{display:none;max-width:760px;margin:0 auto;padding:20px 16px 80px;}
   .form-group{margin-bottom:18px;}
@@ -168,6 +175,11 @@
   .dyn-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;}
   .dyn-item{display:flex;gap:8px;align-items:flex-start;}
   .dyn-item .form-input{flex:1;}
+  .step-edit{flex:1;min-width:0;}
+  .step-edit-photo{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  .step-edit-photo img{height:84px;max-width:60%;object-fit:cover;border-radius:8px;}
+  .photo-btn{display:flex;align-items:center;gap:6px;min-height:36px;background:transparent;border:none;color:var(--text-soft);padding:6px 8px;border-radius:8px;font-family:inherit;font-size:13px;cursor:pointer;}
+  .photo-btn:hover{color:var(--accent);background:var(--bg-card2);}
   .dyn-remove{background:var(--bg-card2);border:none;color:var(--text-dim);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:18px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
   .dyn-remove:hover{color:var(--err);background:rgba(248,113,113,0.15);}
   .dyn-add{background:transparent;border:1px dashed var(--border);color:var(--text-soft);width:100%;padding:8px;border-radius:8px;font-size:13px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
@@ -350,6 +362,7 @@
 </button>
 
 <div id="cook-view">
+  <img id="cook-bg" alt=""/>
   <div class="cook-head">
     <span id="cook-title"></span>
     <span id="cook-count"></span>
@@ -358,6 +371,7 @@
   <div id="cook-progress"></div>
   <div class="cook-main">
     <div class="cook-step">
+      <img id="cook-photo" alt="" style="display:none"/>
       <p id="cook-text"></p>
       <div id="cook-timers"></div>
     </div>
@@ -386,6 +400,8 @@ const I18N = {
     keywords_label:"Keywords (comma separated)",
     ingredients:"Ingredients", instructions:"Instructions",
     add_ingredient:"Add ingredient", add_step:"Add step",
+    add_photo:"Add photo", change_photo:"Change photo", remove_photo:"Remove photo",
+    photo_failed:"This photo could not be read", photo_needs_text:"A step with a photo needs text",
     remove:"Remove", ing_placeholder:"e.g. 200 g flour", step_placeholder:"Preparation step…",
     keywords_placeholder:"Vegan, Quick, Summer",
     import_recipe:"Import recipe", import_from_url:"Import recipe from URL",
@@ -418,6 +434,8 @@ const I18N = {
     keywords_label:"Keywords (kommagetrennt)",
     ingredients:"Zutaten", instructions:"Zubereitung",
     add_ingredient:"Zutat hinzufügen", add_step:"Schritt hinzufügen",
+    add_photo:"Foto hinzufügen", change_photo:"Foto ändern", remove_photo:"Foto entfernen",
+    photo_failed:"Dieses Foto konnte nicht gelesen werden", photo_needs_text:"Ein Schritt mit Foto braucht auch Text",
     remove:"Entfernen", ing_placeholder:"z.B. 200 g Mehl", step_placeholder:"Zubereitungsschritt…",
     keywords_placeholder:"Vegan, Schnell, Sommer",
     import_recipe:"Rezept importieren", import_from_url:"Rezept von URL importieren",
@@ -481,20 +499,25 @@ function ha(){
 async function proxyFetch(path, options={}){ return ha().fetchWithAuth(api(path), options); }
 // A signed path is reused briefly so one photo shown twice is downloaded once.
 const signedImages=new Map();
-function signedImage(id){
-  const known=signedImages.get(id);
-  if(known && known.until>Date.now()) return known.path;
-  const path=ha().callWS({type:'auth/sign_path', path:api(`recipes/${encodeURIComponent(id)}/image`), expires:300}).then(r=>r.path);
-  signedImages.set(id,{path, until:Date.now()+240000});
-  path.catch(()=>signedImages.delete(id));
-  return path;
+function signedImage(path){
+  const known=signedImages.get(path);
+  if(known && known.until>Date.now()) return known.signed;
+  const signed=ha().callWS({type:'auth/sign_path', path:api(path), expires:300}).then(r=>r.path);
+  signedImages.set(path,{signed, until:Date.now()+240000});
+  signed.catch(()=>signedImages.delete(path));
+  return signed;
 }
-async function setRecipeImage(img, id){
+async function setImage(img, path){
+  img.wantedImage=path;
   try{
-    const path = await signedImage(id);
-    if(img.isConnected) { img.src = path; img.style.display='block'; }
-  }catch{ img.style.display='none'; }
+    const src = await signedImage(path);
+    // The element may show another recipe or step by now.
+    if(img.isConnected && img.wantedImage===path) { img.src = src; img.style.display='block'; }
+  }catch{ if(img.wantedImage===path) img.style.display='none'; }
 }
+function setRecipeImage(img,id){ return setImage(img,`recipes/${encodeURIComponent(id)}/image`); }
+function setStepImage(img,photo){ return setImage(img,`step-images/${photo}`); }
+function hideImage(img){ img.wantedImage=null; img.removeAttribute('src'); img.style.display='none'; }
 async function proxyWrite(path, method, data){
   return proxyFetch(path, {
     method,
@@ -700,6 +723,9 @@ function renderCards(recipes,q){
 /* ════════════════════════════════════════════════════════ DETAIL ════*/
 function stopAllTimers(){Object.values(activeTimers).forEach(tm=>clearInterval(tm.iv));Object.keys(activeTimers).forEach(k=>delete activeTimers[k]);}
 
+// One photo per step, "" for steps without one. Only local recipes have them.
+const stepPhotos=recipe=>Array.isArray(recipe.stepImages)?recipe.stepImages:[];
+
 async function openRecipe(id,name){
   stopAllTimers();currentRecipeId=id;$('btn-cook').style.display='none';
   showView('detail');$('detail-recipe-title').textContent=name||'';
@@ -721,11 +747,11 @@ async function openRecipe(id,name){
     rawIngredients=Array.isArray(r.recipeIngredient)?r.recipeIngredient:[];
     const yn=parseInt(r.recipeYield||'4');basePortions=yn>0?yn:1;currentPortions=basePortions;$('portion-val').textContent=currentPortions;renderIngredients();
     let steps=[];
-    if(Array.isArray(r.recipeInstructions))steps=r.recipeInstructions.map(s=>typeof s==='string'?{text:s,duration:null}:{text:s.text||'',duration:s.duration||null});
+    if(Array.isArray(r.recipeInstructions))steps=r.recipeInstructions.map((s,i)=>({...(typeof s==='string'?{text:s,duration:null}:{text:s.text||'',duration:s.duration||null}),photo:stepPhotos(r)[i]}));
     else if(typeof r.recipeInstructions==='string')steps=r.recipeInstructions.split('\n').filter(Boolean).map(s=>({text:s,duration:null}));
     // Imported recipes may contain Markdown headings such as "## Preparation".
     steps=steps.filter(s=>s.text.trim()&&!/^#+\s/.test(s.text));
-    cookSteps=steps.map(s=>s.text);
+    cookSteps=steps.map(s=>s.text);cookPhotos=steps.map(s=>s.photo);
     $('btn-cook').style.display=cookSteps.length?'':'none';
     const sc=$('instruction-list');
     steps.forEach((step,idx)=>{
@@ -733,6 +759,7 @@ async function openRecipe(id,name){
       div.innerHTML=`<div class="step-row"><div class="step-num">${idx+1}</div><div class="step-text">${escHtml(step.text)}</div></div>${ts>0?`<div class="step-timer"><span class="timer-display" id="td-${idx}">${fmtTime(ts)}</span><button class="timer-btn start" id="ts-${idx}">▶</button><button class="timer-btn reset-t" id="tr-${idx}">↺</button></div>`:''}`;
       div.querySelector('.step-row').addEventListener('click',()=>div.classList.toggle('checked'));
       sc.appendChild(div);
+      if(step.photo){const photo=document.createElement('img');photo.className='step-photo';photo.alt='';photo.style.display='none';photo.onerror=()=>photo.remove();div.querySelector('.step-row').after(photo);setStepImage(photo,step.photo);}
       if(ts>0)initTimer(idx,ts);
     });
   }catch(e){setStatus(t('error_prefix')+e.message,true);}
@@ -742,7 +769,7 @@ function initTimer(idx,total){activeTimers[idx]={remaining:total,total,iv:null};
 $('reset-steps').addEventListener('click',()=>{document.querySelectorAll('.step-item').forEach(el=>el.classList.remove('checked'));Object.keys(activeTimers).forEach(idx=>document.getElementById(`tr-${idx}`)?.click());});
 
 /* ════════════════════════════════════════════════════════ COOK MODE ═*/
-let cookSteps=[], cookIndex=0, cookTimers=[], cookTick=null, wakeLock=null, audio=null;
+let cookSteps=[], cookPhotos=[], cookIndex=0, cookTimers=[], cookTick=null, wakeLock=null, audio=null;
 
 // Times mentioned in a step. "15-30 min" uses the lower value; "1/2 hour" is skipped.
 function timesIn(text){
@@ -814,6 +841,8 @@ function showCookStep(index){
   $('cook-count').textContent=tf('cook_step',{n:index+1,total});
   $('cook-progress').innerHTML=cookSteps.map((_,i)=>`<i class="${i<=index?'done':''}"></i>`).join('');
   $('cook-text').textContent=cookSteps[index];
+  const photo=$('cook-photo');hideImage(photo);
+  if(cookPhotos[index])setStepImage(photo,cookPhotos[index]);
   $('cook-text').parentElement.scrollTop=0;
   const matching=ingredientsIn(cookSteps[index],rawIngredients);
   $('cook-side-title').textContent=t(matching.length?'cook_step_ingredients':'cook_all_ingredients');
@@ -825,7 +854,12 @@ function showCookStep(index){
 function openCookMode(){
   if(!cookSteps.length)return;
   $('cook-title').textContent=currentRecipeData?.name||'';
-  $('cook-view').style.display='flex';
+  const view=$('cook-view'), bg=$('cook-bg');
+  view.classList.remove('photo');hideImage(bg);
+  bg.onload=()=>view.classList.add('photo');bg.onerror=()=>view.classList.remove('photo');
+  setRecipeImage(bg,currentRecipeId);
+  $('cook-photo').onerror=()=>hideImage($('cook-photo'));
+  view.style.display='flex';
   document.documentElement.style.overflow='hidden';
   keepAwake();
   showCookStep(0);
@@ -858,11 +892,65 @@ function addIngredientRow(val=''){
   row.querySelector('.dyn-remove').addEventListener('click',()=>row.remove());
   $('edit-ingredients').appendChild(row);
 }
-function addStepRow(val=''){
+function addStepRow(val='',photo=''){
   const row=document.createElement('div');row.className='dyn-item';
-  row.innerHTML=`<textarea class="form-input" placeholder="${escHtml(t('step_placeholder'))}">${escHtml(val)}</textarea><button class="dyn-remove" title="${escHtml(t('remove'))}">×</button>`;
+  row.innerHTML=`<div class="step-edit"><textarea class="form-input" placeholder="${escHtml(t('step_placeholder'))}">${escHtml(val)}</textarea><div class="step-edit-photo"></div></div><button class="dyn-remove" title="${escHtml(t('remove'))}">×</button>`;
   row.querySelector('.dyn-remove').addEventListener('click',()=>row.remove());
   $('edit-steps').appendChild(row);
+  row.photo={id:photo, blob:null};
+  renderStepPhoto(row);
+}
+// Photos are uploaded on save, so cancelling leaves nothing behind.
+function renderStepPhoto(row){
+  const box=row.querySelector('.step-edit-photo'), {id,blob}=row.photo;
+  box.innerHTML='';
+  if(window._cookbook_mode!=='local') return;
+  if(id||blob){
+    const img=document.createElement('img');img.alt='';box.appendChild(img);
+    if(blob){ img.src=URL.createObjectURL(blob); img.onload=()=>URL.revokeObjectURL(img.src); }
+    else setStepImage(img,id);
+  }
+  const button=(text,click)=>{const b=document.createElement('button');b.type='button';b.className='photo-btn';b.textContent=text;b.addEventListener('click',click);box.appendChild(b);};
+  button((id||blob?'':'+ ')+t(id||blob?'change_photo':'add_photo'),()=>{
+    const input=document.createElement('input');input.type='file';input.accept='image/*';
+    input.addEventListener('change',()=>{
+      if(!input.files[0]) return;
+      box.innerHTML='<span class="spinner"></span>';
+      // Large photos take a moment on phones; saving waits for them.
+      row.photoReady=shrinkPhoto(input.files[0])
+        .then(blob=>{row.photo={id:'',blob};})
+        .catch(()=>showToast(t('photo_failed'),'err'))
+        .then(()=>renderStepPhoto(row));
+    });
+    input.click();
+  });
+  if(id||blob) button(t('remove_photo'),()=>{row.photo={id:'',blob:null};renderStepPhoto(row);});
+}
+// Redrawing keeps files small and drops camera metadata such as the location.
+async function shrinkPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.85));
+    if(!blob) throw new Error('empty');
+    return blob;
+  }finally{ URL.revokeObjectURL(url); }
+}
+async function uploadStepPhoto(row){
+  if(!row.photo.blob) return;
+  const res=await proxyFetch('step-images',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:row.photo.blob});
+  if(!res.ok) throw new Error((await res.json().catch(()=>({}))).error || `HTTP ${res.status}`);
+  row.photo={id:(await res.json()).id, blob:null};
+}
+// The server stores every line as its own step; a photo stays with the first one.
+function collectSteps(rows){
+  const steps=[], photos=[];
+  rows.forEach(({text,photo})=>text.split('\n').map(line=>line.trim()).filter(Boolean).forEach((line,i)=>{steps.push(line);photos.push(i===0?photo||'':'');}));
+  return {steps,photos};
 }
 $('add-ingredient').addEventListener('click',()=>{addIngredientRow();$('edit-ingredients').lastChild?.querySelector('input')?.focus();});
 $('add-step').addEventListener('click',()=>{addStepRow();$('edit-steps').lastChild?.querySelector('textarea')?.focus();});
@@ -907,7 +995,7 @@ function openEditor(recipe,isNew=false){
   let steps = [];
   if(Array.isArray(recipe.recipeInstructions)) steps = recipe.recipeInstructions.map(s => typeof s==='string' ? s : (s.text || ''));
   else if(typeof recipe.recipeInstructions === 'string') steps = recipe.recipeInstructions.split('\n').filter(Boolean);
-  steps.forEach(s => addStepRow(s));
+  steps.forEach((s,i) => addStepRow(s, stepPhotos(recipe)[i]));
   if(!steps.length) addStepRow();
   showView('edit');
 }
@@ -933,7 +1021,8 @@ $('btn-save').addEventListener('click', async () => {
   const cook = parseInt($('edit-cook').value) || 0;
   const total = parseInt($('edit-total').value) || 0;
   const ings = Array.from($('edit-ingredients').querySelectorAll('input')).map(i => i.value.trim()).filter(Boolean);
-  const steps = Array.from($('edit-steps').querySelectorAll('textarea')).map(el => el.value.trim()).filter(Boolean);
+  const stepRows = Array.from($('edit-steps').querySelectorAll('.dyn-item'));
+  const stepText = row => row.querySelector('textarea').value.trim();
   const payload = {
     name: $('edit-name').value.trim(),
     image: $('edit-image').value.trim(),
@@ -943,12 +1032,19 @@ $('btn-save').addEventListener('click', async () => {
     recipeCategory: $('edit-category').value.trim(),
     keywords: $('edit-keywords').value.trim(),
     recipeIngredient: ings,
-    recipeInstructions: steps,   // plain strings — Nextcloud Cookbook expects this
   };
   if(!payload.name){ showToast(t('name_required'),'err'); return; }
   $('btn-save').disabled = true;
+  await Promise.all(stepRows.map(row => row.photoReady));
+  $('btn-save').disabled = false;
+  if(stepRows.some(row => !stepText(row) && (row.photo.id || row.photo.blob))){ showToast(t('photo_needs_text'),'err'); return; }
+  $('btn-save').disabled = true;
   $('save-btn-text').textContent = t('saving');
   try{
+    for(const row of stepRows) await uploadStepPhoto(row);
+    const {steps, photos} = collectSteps(stepRows.map(row => ({text:stepText(row), photo:row.photo.id})));
+    payload.recipeInstructions = steps;   // plain strings — Nextcloud Cookbook expects this
+    if(window._cookbook_mode === 'local') payload.stepImages = photos;
     const jsonPayload = Object.assign({}, payload);
     let res;
     if(id){

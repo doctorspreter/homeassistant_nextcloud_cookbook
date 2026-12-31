@@ -15,6 +15,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .backend import BackendError, LocalBackend, NextcloudBackend
 from .const import CONF_MODE, CONF_TODO_ENTITY, DOMAIN, LOCAL, settings
+from .importer import MAX_IMAGE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ async def async_setup_entry(hass, entry):
     if "nc-cookbook" not in hass.data.get("frontend_panels", {}):
         async_register_built_in_panel(
             hass, component_name="iframe", sidebar_title="Cookbook", sidebar_icon="mdi:chef-hat",
-            frontend_url_path="nc-cookbook", config={"url": "/nc_cookbook_panel/index.html?v=210"},
+            frontend_url_path="nc-cookbook", config={"url": "/nc_cookbook_panel/index.html?v=220"},
             require_admin=False,
         )
     entry.async_on_unload(entry.add_update_listener(_options_updated))
@@ -89,15 +90,22 @@ class CookbookView(HomeAssistantView):
         # An allowlist prevents arbitrary Nextcloud endpoints and path traversal.
         is_recipe = bool(re.fullmatch(r"recipes/[A-Za-z0-9_-]+", path))
         is_image = bool(re.fullmatch(r"recipes/[A-Za-z0-9_-]+/image", path))
+        is_step_image = bool(re.fullmatch(r"step-images/[0-9a-f]{32}", path))
         is_category = path.startswith("category/") and len(path) > 9
         allowed = (
-            (method == "GET" and (path in {"recipes", "categories"} or is_recipe or is_image or is_category))
-            or (method == "POST" and path in {"recipes", "import", "__shopping__"})
+            (method == "GET" and (path in {"recipes", "categories"} or is_recipe or is_image or is_step_image or is_category))
+            or (method == "POST" and path in {"recipes", "import", "step-images", "__shopping__"})
             or (method in {"PUT", "DELETE"} and is_recipe)
         )
         if not allowed or ".." in path:
             return self.json({"error": "Unknown endpoint"}, status_code=404)
+        if (is_step_image or path == "step-images") and not isinstance(backend, LocalBackend):
+            return self.json({"error": "Step photos need local storage"}, status_code=404)
         try:
+            if path == "step-images":
+                if (request.content_length or 0) > MAX_IMAGE:
+                    raise ValueError("Image exceeds size limit")
+                return self.json({"id": await backend.add_step_image(await request.read())})
             data = await request.json() if method in {"POST", "PUT"} else None
             if data is not None and not isinstance(data, dict):
                 raise ValueError("Expected an object")
@@ -108,8 +116,9 @@ class CookbookView(HomeAssistantView):
                     raise ValueError("Choose a shopping list in Cookbook settings")
                 await self.hass.services.async_call("todo", "add_item", {"entity_id": entity, "item": item}, blocking=True)
                 return self.json({"ok": True})
-            if is_image:
-                body, content_type = await backend.image(path.split("/")[1])
+            if is_image or is_step_image:
+                name = path.split("/")[1]
+                body, content_type = await (backend.image(name) if is_image else backend.step_image(name))
                 return web.Response(body=body, content_type=content_type, headers={"Cache-Control": "private, max-age=300"})
             if is_category and isinstance(backend, NextcloudBackend):
                 path = "category/" + quote(path[9:], safe="")

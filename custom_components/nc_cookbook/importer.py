@@ -20,6 +20,17 @@ MAX_IMAGE = 15 * 1024 * 1024
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"}
 
 
+def image_type(body):
+    """Recognize raster photos by content; a client's Content-Type is not trusted."""
+    if body[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if body[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if body[:4] == b"RIFF" and body[8:12] == b"WEBP":
+        return "image/webp"
+    raise ValueError("Unsupported image type")
+
+
 def plain(value):
     return html.unescape(re.sub(r"<[^>]*>", "", str(value or ""))).strip()
 

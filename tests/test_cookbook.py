@@ -15,6 +15,8 @@ from custom_components.nc_cookbook.importer import normalize, parse_recipe, vali
 from custom_components.nc_cookbook.storage import RecipeStore
 
 
+JPEG = b"\xff\xd8\xff photo"
+PNG = b"\x89PNG\r\n\x1a\n photo"
 RECIPE = {"name": "Soup", "recipeIngredient": ["2 carrots"], "recipeInstructions": ["Cook"], "recipeCategory": "Dinner", "image": ""}
 
 
@@ -122,6 +124,51 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
             await self.backend.request("PUT", f'recipes/{recipe["id"]}', {**recipe, "name": "Edit"})
             self.assertEqual(download.call_count, 1)
             self.assertEqual(await self.backend.image(recipe["id"]), (b"image", "image/png"))
+
+    def files(self):
+        return {p.name for p in (self.backend.store.root / "images").glob("*")}
+
+    async def test_step_photos_follow_edits_and_are_removed_when_unused(self):
+        first, second = await self.backend.add_step_image(JPEG), await self.backend.add_step_image(PNG)
+        recipe = await self.backend.request("POST", "recipes", {**RECIPE, "recipeInstructions": ["Cut", "Cook", "Eat"], "stepImages": [first, "", second]})
+        path = f'recipes/{recipe["id"]}'
+        self.assertEqual(recipe["stepImages"], [first, "", second])
+        self.assertEqual(await self.backend.step_image(second), (PNG, "image/png"))
+        # A client that does not know step photos keeps them at their texts.
+        edit = {**RECIPE, "recipeInstructions": ["Wash", "Cut", "Eat"]}
+        self.assertEqual((await self.backend.request("PUT", path, edit))["stepImages"], ["", first, second])
+        self.assertEqual(self.files(), {first, second})
+        result = await self.backend.request("PUT", path, {**edit, "stepImages": ["", first, ""]})
+        self.assertEqual(result["stepImages"], ["", first, ""])
+        self.assertEqual(self.files(), {first})
+        result = await self.backend.request("PUT", path, {**edit, "stepImages": ["", "", ""]})
+        self.assertNotIn("stepImages", result)
+        self.assertEqual(self.files(), set())
+
+    async def test_deleting_a_recipe_removes_only_its_step_photos(self):
+        mine, other = await self.backend.add_step_image(JPEG), await self.backend.add_step_image(JPEG)
+        recipe = await self.backend.request("POST", "recipes", {**RECIPE, "stepImages": [mine]})
+        await self.backend.request("POST", "recipes", {**RECIPE, "stepImages": [other]})
+        await self.backend.request("DELETE", f'recipes/{recipe["id"]}')
+        self.assertEqual(self.files(), {other})
+
+    async def test_failed_save_keeps_step_photos(self):
+        photo = await self.backend.add_step_image(JPEG)
+        recipe = await self.backend.request("POST", "recipes", {**RECIPE, "stepImages": [photo]})
+        with patch("custom_components.nc_cookbook.storage.os.replace", side_effect=OSError):
+            with self.assertRaises(OSError):
+                await self.backend.request("PUT", f'recipes/{recipe["id"]}', {**RECIPE, "stepImages": [""]})
+        self.assertEqual(self.files(), {photo})
+
+    async def test_invalid_step_photos_are_rejected(self):
+        for body in (b"", b"<svg onload='alert(1)'/>", b"GIF89a"):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                await self.backend.add_step_image(body)
+        recipe = await self.backend.request("POST", "recipes", {**RECIPE, "stepImages": ["../../recipes.json", "a" * 32, 5]})
+        self.assertNotIn("stepImages", recipe)
+        for name in ("../../recipes.json", "a" * 32):
+            with self.subTest(name=name), self.assertRaises(BackendError):
+                await self.backend.step_image(name)
 
     async def test_failed_image_download_does_not_create_recipe(self):
         with patch("custom_components.nc_cookbook.backend.download", side_effect=ValueError):
